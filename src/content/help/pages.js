@@ -55,8 +55,25 @@ export const PAGE_HELP = {
     clauses: ['S.5(1)', 'S.6(1)', 'S.6(3)', 'S.6(4)'],
     terms: [
       { term: 'Purpose', meaning: 'Why you process the data. Consent is asked for each purpose separately.' },
-      { term: 'Widget type', meaning: 'How the screen appears in your app: a modal, a form in the page, or a preference centre.' },
+      { term: 'Widget type', meaning: 'How the screen appears in your app: a consent banner on the first visit, and the preference centre where people change their mind.' },
+      { term: 'Launcher', meaning: 'The round button in the corner of every page that opens the preference centre.' },
       { term: 'Preference centre', meaning: 'Where people see and withdraw the consents they gave.' }
+    ]
+  },
+  '/vault': {
+    title: 'Consent vault',
+    purpose: 'Every consent people have given or withdrawn, by purpose or by PII type, with the people behind each one and their full history.',
+    steps: [
+      'Switch between "By purpose" and "By PII type" to see what people agreed to and what data it covers.',
+      'Select a row to see who holds it now; page through them 50 at a time.',
+      'Select a person, or search for one by name, email or ID, to see every action they took and download their signed receipt.',
+      'With "Record consent", record a decision made by phone or on paper, with a note saying why.'
+    ],
+    clauses: ['S.6(1)', 'S.6(4)', 'S.6(10)'],
+    terms: [
+      { term: 'Consent', meaning: 'One person agreeing to one purpose. A PII type counts it once for each purpose that collects it.' },
+      { term: 'Withdrawal', meaning: 'Consent taken back. It stays on the ledger, so the record shows it was once given.' },
+      { term: 'Receipt', meaning: 'A signed copy of what the person agreed to, in the words on the screen, that you can hand to them or a regulator.' }
     ]
   },
   '/screens': {
@@ -96,6 +113,21 @@ export const PAGE_HELP = {
     clauses: ['S.5(1)', 'S.5(2)', 'S.5(3)'],
     terms: [
       { term: 'Notice', meaning: 'What you must tell people before or when you ask for their consent.' }
+    ]
+  },
+  '/notices/policies': {
+    title: 'Policies & legal',
+    purpose: 'The privacy policy, terms and cookie policy of the selected application, and the uses of personal data that need no consent.',
+    steps: [
+      'Switch on each document you want on your consent screens, under "More information".',
+      'Link to your own page, or write the text here — the AI can draft it from your notices, purposes and listed cookies.',
+      'Fill in any [[blanks]], translate it into your screens\' languages, then publish.',
+      'Mark purposes that are legitimate uses under Section 7. They are listed on the screens, never asked for.'
+    ],
+    clauses: ['S.5', 'S.7'],
+    terms: [
+      { term: 'Legitimate use', meaning: 'A use of personal data that Section 7 allows without consent, such as an employer\'s payroll or a medical emergency.' },
+      { term: 'Public page', meaning: 'The address where a published document written here can be read by anyone.' }
     ]
   },
   '/ropa': {
@@ -249,7 +281,7 @@ export const PAGE_HELP = {
       'Create an SDK key in API keys.',
       'Load the SDK and call init with the key.',
       'Identify the signed-in user, then show the screen by its ID.',
-      'Add a "My consents" button that opens the preference centre.'
+      'The launcher opens the preference centre on every page; add a "My consents" link of your own if you prefer.'
     ],
     clauses: ['S.6(4)'],
     terms: []

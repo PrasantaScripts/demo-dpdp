@@ -14,7 +14,8 @@
 
 // Bump when a rule changes; it is saved with every published version.
 // 2026-11-17: C5 (banner widget max 1 purpose) removed with the cookie banner.
-export const SCREEN_LINT_VERSION = 'screen-lint-2026-11-17';
+// 2026-12-22: C18 (a legitimate use is never asked for consent) added.
+export const SCREEN_LINT_VERSION = 'screen-lint-2026-12-22';
 
 function englishBlocks(screen) {
   const blocks = screen.purpose_blocks || {};
@@ -34,7 +35,7 @@ const listOf = (keys) => [...new Set(keys)].join(', ');
  *
  * @param screen          as sent to / stored by the API: name [{ en }],
  *                        purpose_blocks { en: [...] }, languages, widget_type
- * @param purposesForApp  the application's Purpose records (key, status, pii_types)
+ * @param purposesForApp  the application's Purpose records (key, status, pii_types, lawful_basis)
  * @param context         { design, grievance, hasPrefcenter, publishedNoticeIds }
  *   design         the screen's design document, normalised (layout + strings)
  *   grievance      the organisation's DPO / Grievance Officer { name, email, phone }
@@ -71,6 +72,12 @@ export function lintScreen(screen, purposesForApp, context = {}) {
   const records = new Map(purposesForApp.map((p) => [p.key, p]));
   const inactive = keys.filter((k) => records.get(k)?.status !== 'active');
   add('C6', 'block', 'S.6(1)', 'All purposes exist & are active', inactive.length === 0, `unknown: ${inactive.join(', ')}`);
+
+  // C18 — S.7 (2026-12-22): a legitimate use needs no consent, so asking for it
+  // would mislead; it is listed under "Uses without consent" instead.
+  const legitimateUses = keys.filter((k) => records.get(k)?.lawful_basis === 'legitimate_use');
+  add('C18', 'block', 'S.7', 'Only purposes that need consent are asked for it', legitimateUses.length === 0,
+    `legitimate uses, listed under "Uses without consent" instead: ${listOf(legitimateUses)}`);
 
   // S.5(1): consent may only be sought against a notice — a PUBLISHED one. A
   // notice still in draft used to pass, so a screen could go live with a

@@ -13,49 +13,209 @@
 //   triage      the DPO's triage; updated_days_ago is when it was last changed
 import { APP_STORE, APP_REWARDS, APP_SELLER } from './company.js';
 
+const OPEN_TRIAGE = { status: 'open', note: null, updated_days_ago: null, by: null };
+
 export const FINDINGS = [
   // --- Store -------------------------------------------------------------
+  // The first five (V-2026-014 to 018) and the breach (INC-2026-003) come from
+  // the earlier prototype. The two high ones lead the demo, so keep their ids
+  // the lowest: Monitor sorts by severity, then by id.
   {
-    // Story 1: data leaves without consent.
+    // Story 1: data leaves before consent.
     application_id: APP_STORE,
-    violation_id: 'V-2026-041', violation_ref: 'V-7c1e2a', incident_id: 'INC-2026-041', incident_ref: 'INC-7c1e2a',
+    violation_id: 'V-2026-014', violation_ref: 'V-7f3a9c', incident_id: 'INC-2026-001', incident_ref: 'INC-7f3a9c',
     severity: 'high', kind: 'Violation',
-    title: 'Festive sale campaign sends customer data to Sandesa Reach without checking consent',
-    clauses: ['S.6(1)', 'S.4(1)(a)'], activity_id: 'act-festive', vendor: 'VND-001', detected: 9,
-    reported_by: 'Graph validation',
-    finding: 'Every night the campaign job builds an audience from all customers who bought in the same category last year and uploads it to Sandesa Reach. No step looks up the marketing consent in the consent ledger, so customers who never agreed, or who withdrew, still receive festive sale messages.',
-    pii: ['Name', 'PhoneNumber', 'EmailAddress', 'PurchaseHistory'],
-    principals: '≈ 18,400 customers in the last campaign audience',
-    status_line: 'RCA complete · fix in progress',
+    title: 'CRM enrolment happens before consent is recorded',
+    clauses: ['S.6(1)', 'S.6(7)', 'S.8(2)'], activity_id: 'act-registration', vendor: 'VND-001', detected: 9,
+    reported_by: 'Graph validation (consent-chain check)',
+    finding: 'auth/service.js enrols the user in the CRM (Sandesa Reach) before any consent event exists in the ledger. S.6 requires consent prior to sharing personal data with a third party.',
+    pii: ['EmailAddress', 'Name', 'PhoneNumber'],
+    principals: '≈ 214 sign-ups in the last 7 weeks (pre-consent window)',
+    status_line: 'RCA in progress',
     trace: [
-      { name: 'Campaign scheduler (nightly)', kind: 'code' },
-      { name: 'customers', kind: 'datastore', hit: true },
-      { name: 'campaigns/buildAudience.js', kind: 'code', hit: true },
-      { name: 'Consent check', kind: 'edge', broken: true, caption: 'No consent lookup before the audience is built' },
-      { name: 'campaigns/uploadAudience.js', kind: 'code', hit: true },
+      { name: 'signup form', kind: 'ui' },
+      { name: 'POST /api/auth/register', kind: 'api' },
+      { name: 'auth/service.js', kind: 'code', hit: true },
+      { name: 'enrollInCrm()', kind: 'code', broken: true, caption: 'Consent check absent on this edge' },
       { name: 'Sandesa Reach', kind: 'processor' }
     ],
     lineages: [
-      { id: 'L-0207', sinks: ['campaign_audiences'], trace: [
-        { name: 'customers', kind: 'datastore', hit: true },
-        { name: 'campaigns/buildAudience.js', kind: 'code', hit: true },
-        { name: 'campaign_audiences', kind: 'datastore', hit: true }
+      { id: 'L-0207', sinks: ['customers'], trace: [
+        { name: 'POST /api/auth/register', kind: 'api' },
+        { name: 'auth/service.js', kind: 'code', hit: true },
+        { name: 'customers', kind: 'datastore', hit: true }
       ] }
     ],
-    code_paths: ['services/campaigns/buildAudience.js', 'services/campaigns/uploadAudience.js'],
+    code_paths: ['services/auth/service.js', 'services/crm/enrollInCrm.js'],
     analysis: [
-      { k: 'What', v: 'Phone numbers, emails and purchase history of customers without marketing consent reached Sandesa Reach.' },
-      { k: 'Why 1', v: 'The audience builder selects customers by purchase category only.' },
-      { k: 'Why 2', v: 'The builder was written before the consent ledger existed and was never connected to it.' },
-      { k: 'Root', v: 'No consent check sits between the customers table and the upload to the vendor.', root: true }
+      { k: 'What', v: 'New sign-ups are pushed to the CRM before any consent decision is recorded in the ledger.' },
+      { k: 'Why 1', v: 'enrollInCrm() is called synchronously inside the registration handler, ahead of the consent screen.' },
+      { k: 'Why 2', v: 'The CRM enrolment was added for a welcome-email campaign and reused the registration hook as the easiest entry point.' },
+      { k: 'Why 3', v: 'No design-time gate requires a consent-ledger check before any third-party share is coded.' },
+      { k: 'Root', v: 'Third-party data shares are not governed by a mandatory pre-merge control (consent-check lint + privacy review), so an S.6 violation could enter the codebase unnoticed.', root: true }
     ],
     plan: [
-      { action: 'Look up the "Festive offers" consent before a customer joins an audience', control: 'CTRL-001', owner: 'Growth engineering', status: 'in progress' },
-      { action: 'Ask Sandesa Reach to delete numbers shared without consent and confirm in writing', control: 'CTRL-009', owner: 'DPO office', status: 'open' },
-      { action: 'Publish a notice for "Festive offers"', control: 'CTRL-003', owner: 'DPO office', status: 'open' }
+      { action: 'Move enrollInCrm() behind a consent-ledger check for the marketing purpose', control: 'CTRL-001', owner: 'Product Eng', status: 'in progress' },
+      { action: 'Suppress and purge the ≈214 pre-consent CRM profiles; confirm deletion with the processor', control: 'CTRL-009', owner: 'DPO office', status: 'open' },
+      { action: 'Add consent-check lint rule to CI for any ExtDataProcessor edge in the graph', control: 'CTRL-030', owner: 'Platform', status: 'open' },
+      { action: 'Record the event and decision trail for potential DPBI reporting', control: 'CTRL-024', owner: 'DPO office', status: 'done' }
     ],
-    triage: { status: 'acknowledged', note: 'Campaign paused until the consent check ships.', updated_days_ago: 7, by: 'user-aparna' }
+    triage: { status: 'acknowledged', note: 'Product Eng owns the fix; tracked in the privacy review.', updated_days_ago: 7, by: 'user-aparna' }
   },
+  {
+    application_id: APP_STORE,
+    violation_id: 'V-2026-015', violation_ref: 'V-1b8e4d', incident_id: 'INC-2026-002', incident_ref: 'INC-1b8e4d',
+    severity: 'high', kind: 'Violation',
+    title: 'Order data leaves for an external processor without encryption',
+    clauses: ['S.8(5)'], activity_id: 'act-delivery', vendor: 'VND-002', detected: 9,
+    reported_by: 'Graph validation (safeguards check)',
+    finding: 'The consent chain for OrderPlacementAndDelivery is valid, but the export path to the logistics processor (Gatishil Couriers) has no encryption step before transmission. Reasonable security safeguards under S.8(5) are not met on this edge.',
+    pii: ['Name', 'ShippingAddress', 'PhoneNumber', 'PaymentCardInfo'],
+    principals: 'All order records on the nightly export (≈ 1,280 principals)',
+    status_line: 'Remediation open',
+    trace: [
+      { name: 'checkout API', kind: 'api' },
+      { name: 'orders', kind: 'datastore', hit: true },
+      { name: 'nightly export job', kind: 'code', hit: true },
+      { name: 'SFTP transfer', kind: 'edge', broken: true, caption: 'No encryption step before transmission' },
+      { name: 'Gatishil Couriers', kind: 'processor' }
+    ],
+    lineages: [],
+    code_paths: ['jobs/exportOrders.js'],
+    analysis: [
+      { k: 'What', v: 'The nightly order export is transmitted to the logistics processor without file-level encryption.' },
+      { k: 'Why 1', v: 'The export job predates the DPDP safeguards baseline and was never re-reviewed.' },
+      { k: 'Why 2', v: 'Batch jobs are outside the API-gateway path where TLS and payload rules are enforced.' },
+      { k: 'Root', v: 'The security-safeguards control is enforced on API edges only; batch/file edges in the lineage graph have no equivalent enforcement point.', root: true }
+    ],
+    plan: [
+      { action: 'Enable PGP encryption on the export and rotate transfer credentials', control: 'CTRL-015', owner: 'Platform', status: 'in progress' },
+      { action: 'Extend safeguard validation to every batch/file edge in the graph', control: 'CTRL-029', owner: 'Privacy Eng', status: 'open' },
+      { action: 'Confirm processor-side handling and update the processing contract', control: 'CTRL-030', owner: 'Legal', status: 'open' }
+    ],
+    triage: OPEN_TRIAGE
+  },
+  {
+    // Matches Notice design: Festive offers has no notice; NTC-004 and NTC-005 are drafts.
+    application_id: APP_STORE,
+    violation_id: 'V-2026-016', violation_ref: 'V-a62f0b', incident_id: 'INC-2026-016', incident_ref: 'INC-a62f0b',
+    severity: 'medium', kind: 'Violation',
+    title: '3 processing activities have no published privacy notice',
+    clauses: ['S.5(1)(i)'], activity_id: 'act-festive', vendor: null, detected: 10,
+    reported_by: 'Graph validation (notice linkage)',
+    finding: 'FestiveSaleCampaign is not linked to any Notice node in the graph, and the notices for ProductRecommendations and CustomerSupportDesk are still drafts. Each consent request must be preceded or accompanied by a notice.',
+    pii: ['EmailAddress', 'Name', 'PhoneNumber', 'BrowsingHistory', 'DeviceIdentifier'],
+    principals: 'Customers covered by the three activities',
+    status_line: 'Notices in drafting',
+    trace: [
+      { name: 'Consent request', kind: 'ui' },
+      { name: 'Published notice', kind: 'edge', broken: true, caption: 'No published notice linked to the activity' },
+      { name: 'customers', kind: 'datastore', hit: true }
+    ],
+    lineages: [],
+    code_paths: [],
+    analysis: [
+      { k: 'What', v: 'Three activities collect personal data without a published notice.' },
+      { k: 'Why 1', v: 'The activities went live before their notices were approved.' },
+      { k: 'Root', v: 'A release can ship a new processing activity without a published notice linked to it.', root: true }
+    ],
+    plan: [
+      { action: 'Write the Festive offers notice', control: 'CTRL-003', owner: 'DPO office', status: 'open' },
+      { action: 'Approve and publish the recommendations and support notices', control: 'CTRL-003', owner: 'DPO office', status: 'in progress' },
+      { action: 'Block releases that add an activity with no linked notice', control: 'CTRL-029', owner: 'Platform', status: 'open' }
+    ],
+    triage: OPEN_TRIAGE
+  },
+  {
+    application_id: APP_STORE,
+    violation_id: 'V-2026-017', violation_ref: 'V-d94c38', incident_id: 'INC-2026-017', incident_ref: 'INC-d94c38',
+    severity: 'medium', kind: 'Violation',
+    title: 'Possible purpose bundling in all 3 published notices',
+    clauses: ['S.6(1)'], activity_id: 'act-delivery', vendor: null, detected: 11,
+    reported_by: 'Notice lint',
+    finding: 'The notice linter flags every published notice for possible purpose bundling: multiple distinct purposes are covered by a single consent action. S.6(1) requires consent to be specific to each purpose.',
+    pii: [],
+    principals: 'Every customer who accepts at sign-up or checkout',
+    status_line: 'Under review',
+    trace: [
+      { name: 'Sign-up and checkout notices', kind: 'ui' },
+      { name: 'Single consent action', kind: 'edge', broken: true, caption: 'One action may cover several purposes' },
+      { name: 'Consent ledger', kind: 'datastore' }
+    ],
+    lineages: [],
+    code_paths: [],
+    analysis: [
+      { k: 'What', v: 'One acceptance may stand for more than one purpose.' },
+      { k: 'Why 1', v: 'Notices were written per page, not per purpose.' },
+      { k: 'Root', v: 'Notice authoring has no rule that ties one consent action to one purpose.', root: true }
+    ],
+    plan: [
+      { action: 'Review the three notices and split any bundled purpose', control: 'CTRL-002', owner: 'DPO office', status: 'in progress' },
+      { action: 'Record a separate consent event for each purpose', control: 'CTRL-002', owner: 'Product Eng', status: 'open' }
+    ],
+    triage: OPEN_TRIAGE
+  },
+  {
+    application_id: APP_STORE,
+    violation_id: 'V-2026-018', violation_ref: 'V-52e7a1', incident_id: 'INC-2026-018', incident_ref: 'INC-52e7a1',
+    severity: 'low', kind: 'Violation',
+    title: 'Legal basis on 6 RoPA records is inferred, not confirmed',
+    clauses: ['S.4(1)(a)'], activity_id: 'act-registration', vendor: null, detected: 12,
+    reported_by: 'RoPA register check',
+    finding: 'Every RoPA record carries a legal basis inferred by static analysis and marked for confirmation by the Data Fiduciary. Confirm or correct each record to close this out.',
+    pii: [],
+    principals: 'No direct effect on customers',
+    status_line: 'Awaiting confirmation',
+    trace: [
+      { name: 'Lineage graph scan', kind: 'code' },
+      { name: 'Legal basis confirmation', kind: 'edge', broken: true, caption: 'Inferred basis not confirmed by a person' },
+      { name: 'RoPA register', kind: 'datastore' }
+    ],
+    lineages: [],
+    code_paths: [],
+    analysis: [
+      { k: 'What', v: 'The register shows "Consent" for each activity, but nobody has confirmed it.' },
+      { k: 'Root', v: 'The scan fills in the legal basis, and no review step follows it.', root: true }
+    ],
+    plan: [
+      { action: 'Confirm or correct the legal basis on all 6 records', control: 'CTRL-008', owner: 'DPO office', status: 'open' }
+    ],
+    triage: OPEN_TRIAGE
+  },
+  {
+    application_id: APP_STORE,
+    violation_id: 'V-2026-019', violation_ref: 'V-c45f0e', incident_id: 'INC-2026-003', incident_ref: 'INC-c45f0e',
+    severity: 'medium', kind: 'Breach',
+    title: 'Promo audience CSV exposed in shared workspace',
+    clauses: ['S.8(6)', 'S.8(5)'], activity_id: 'act-festive', vendor: null, detected: 21,
+    reported_by: 'Employee report → DPO',
+    finding: 'A campaign audience CSV was uploaded to a shared drive with link-sharing on. The link was accessible outside the marketing group for about 6 days.',
+    pii: ['EmailAddress', 'Name'],
+    principals: '1,904 principals on the promo list',
+    status_line: 'Contained · DPBI notified',
+    trace: [
+      { name: 'campaign_audiences', kind: 'datastore', hit: true },
+      { name: 'audience export', kind: 'code', hit: true },
+      { name: 'CSV file', kind: 'edge', broken: true, caption: 'Export left the governed environment' },
+      { name: 'shared drive (open link)', kind: 'processor' }
+    ],
+    lineages: [],
+    code_paths: ['services/campaigns/exportAudience.js'],
+    analysis: [
+      { k: 'What', v: 'A campaign audience CSV was uploaded to a shared drive with link-sharing on; the link was accessible outside the marketing group for ~6 days.' },
+      { k: 'Why 1', v: 'Self-serve exports are permitted for campaign ops and land wherever the operator chooses.' },
+      { k: 'Why 2', v: 'No DLP rule covers personal-data patterns on the shared drive.' },
+      { k: 'Root', v: 'Personal-data exports are unmanaged once they leave graph-tracked systems — there is no controlled egress path for marketing operations.', root: true }
+    ],
+    plan: [
+      { action: 'Revoke the link; verify no external access in drive audit logs', control: 'CTRL-015', owner: 'SecOps', status: 'done' },
+      { action: 'Notify DPBI within 72h and prepare principal notification (Rule 7)', control: 'CTRL-016', owner: 'DPO office', status: 'done' },
+      { action: 'Deploy DLP rules for PII patterns on shared drives', control: 'CTRL-015', owner: 'SecOps', status: 'in progress' },
+      { action: 'Replace CSV exports with an in-platform audience push (no file egress)', control: 'CTRL-029', owner: 'MarTech', status: 'open' }
+    ],
+    triage: { status: 'acknowledged', note: 'Link revoked. DLP rules are being rolled out.', updated_days_ago: 18, by: 'user-aparna' }
+  },
+  // The rest of Store follows from the vendor, notice and DSAR records.
   {
     // Story 3: the same vendor has no contract.
     application_id: APP_STORE,
@@ -147,59 +307,163 @@ export const FINDINGS = [
   },
   {
     application_id: APP_STORE,
-    violation_id: 'V-2026-030', violation_ref: 'V-58a2d9', incident_id: 'INC-2026-030', incident_ref: 'INC-58a2d9',
+    violation_id: 'V-2026-043', violation_ref: 'V-6ea915', incident_id: 'INC-2026-043', incident_ref: 'INC-6ea915',
     severity: 'medium', kind: 'Rights gap',
-    title: 'Access reports do not list Ganit Analytics as a recipient',
-    clauses: ['S.11(1)(b)'], activity_id: 'act-recommendations', vendor: 'VND-004', detected: 31,
-    reported_by: 'DSAR desk',
-    finding: 'The access summary sent to customers lists the courier and the payment gateway, but not the analytics vendor that receives their browsing history.',
-    pii: ['BrowsingHistory', 'DeviceIdentifier'],
-    principals: 'Customers who asked for access in the last quarter',
-    status_line: 'Open',
+    title: 'Promotional messages continue after a customer opts out',
+    clauses: ['S.6(7)', 'S.6(4)'], activity_id: 'act-festive', vendor: 'VND-001', detected: 13,
+    reported_by: 'Customer grievance → DPO',
+    finding: 'A withdrawal is saved in the consent ledger but never reaches Sandesa Reach, so the customer stays on its contact list and keeps receiving promotions. S.6(7) requires the fiduciary and its processors to stop within a reasonable time.',
+    pii: ['Name', 'PhoneNumber', 'EmailAddress'],
+    principals: '≈ 140 customers who opted out',
+    status_line: 'Fix in progress',
     trace: [
-      { name: 'DSAR access summary', kind: 'docs' },
-      { name: 'Recipient resolver', kind: 'code', broken: true, caption: 'Analytics recipients are left out' },
-      { name: 'Ganit Analytics', kind: 'processor' }
+      { name: 'Preference centre', kind: 'ui' },
+      { name: 'Consent ledger', kind: 'datastore', hit: true },
+      { name: 'Withdrawal event', kind: 'edge', broken: true, caption: 'Withdrawal not passed on to the vendor' },
+      { name: 'Sandesa Reach', kind: 'processor' }
     ],
     lineages: [],
-    code_paths: ['services/dsar/recipients.js'],
+    code_paths: ['services/consent/withdraw.js'],
     analysis: [
-      { k: 'What', v: 'Access reports miss one recipient.' },
-      { k: 'Root', v: 'The resolver reads only vendors linked to orders, not to analytics events.', root: true }
+      { k: 'What', v: 'Customers who withdrew consent still receive promotions.' },
+      { k: 'Why 1', v: 'The vendor keeps its own contact list, which is only ever added to.' },
+      { k: 'Root', v: 'Withdrawals update our ledger only; nothing tells processors to stop.', root: true }
     ],
     plan: [
-      { action: 'Resolve recipients from every activity that holds the person\'s data', control: 'CTRL-024', owner: 'Platform engineering', status: 'open' }
+      { action: 'Send every withdrawal to Sandesa Reach and record its acknowledgement', control: 'CTRL-006', owner: 'Platform', status: 'in progress' },
+      { action: 'Remove customers who already opted out from the vendor list', control: 'CTRL-006', owner: 'MarTech', status: 'open' }
     ],
-    triage: { status: 'open', note: null, updated_days_ago: null, by: null }
+    triage: OPEN_TRIAGE
   },
   {
     application_id: APP_STORE,
-    violation_id: 'V-2026-033', violation_ref: 'V-e4170c', incident_id: 'INC-2026-033', incident_ref: 'INC-e4170c',
-    severity: 'low', kind: 'Violation',
-    title: 'Closed support tickets are kept longer than 2 years',
-    clauses: ['S.8(7)'], activity_id: 'act-support', vendor: 'VND-005', detected: 27,
-    reported_by: 'Retention scan',
-    finding: 'About 2,100 tickets closed more than 2 years ago still hold names, emails and phone numbers. The purpose record says tickets are kept for 2 years after they close.',
-    pii: ['Name', 'EmailAddress', 'PhoneNumber', 'SupportTickets'],
-    principals: '≈ 2,100 customers',
+    violation_id: 'V-2026-039', violation_ref: 'V-b07d64', incident_id: 'INC-2026-039', incident_ref: 'INC-b07d64',
+    severity: 'low', kind: 'Rights gap',
+    title: 'Erasure requests stall when order records must be kept',
+    clauses: ['S.12(3)', 'S.8(7)'], activity_id: 'act-delivery', vendor: null, detected: 18,
+    reported_by: 'DSAR desk',
+    finding: 'When a customer asks for erasure, the whole request waits because order records are kept for 8 years. The profile and marketing data, which nothing requires us to keep, are not erased in the meantime.',
+    pii: ['Name', 'EmailAddress', 'PhoneNumber', 'PurchaseHistory'],
+    principals: 'Customers with past orders who ask for erasure',
     status_line: 'Open',
     trace: [
-      { name: 'support_tickets', kind: 'datastore', hit: true },
-      { name: 'Retention job', kind: 'code', broken: true, caption: 'Job skips tickets in the archive folder' }
+      { name: 'Erasure request', kind: 'ui' },
+      { name: 'Erasure job', kind: 'code', broken: true, caption: 'Stops at the first record under retention' },
+      { name: 'orders', kind: 'datastore' },
+      { name: 'customers', kind: 'datastore', hit: true }
     ],
     lineages: [],
-    code_paths: ['jobs/ticketRetention.js'],
+    code_paths: ['services/dsar/erase.js'],
     analysis: [
-      { k: 'What', v: 'Tickets outlive their retention period.' },
-      { k: 'Root', v: 'Archived tickets are stored in a separate folder the job does not read.', root: true }
+      { k: 'What', v: 'Data that could be erased is held back with data that must be kept.' },
+      { k: 'Root', v: 'The erasure job is all-or-nothing; it cannot erase one activity and keep another.', root: true }
     ],
     plan: [
-      { action: 'Include archived tickets in the retention job', control: 'CTRL-015', owner: 'Customer experience', status: 'open' }
+      { action: 'Erase activity by activity and list what is kept, and why, in the reply', control: 'CTRL-025', owner: 'Platform', status: 'open' }
     ],
-    triage: { status: 'open', note: null, updated_days_ago: null, by: null }
+    triage: OPEN_TRIAGE
   },
 
   // --- Rewards -----------------------------------------------------------
+  {
+    application_id: APP_REWARDS,
+    violation_id: 'V-2026-023', violation_ref: 'V-3fd1b8', incident_id: 'INC-2026-023', incident_ref: 'INC-3fd1b8',
+    severity: 'high', kind: 'Violation',
+    title: 'Members are enrolled with the gift card partner before consent is recorded',
+    clauses: ['S.6(1)', 'S.4(1)(a)'], activity_id: 'act-loyalty', vendor: 'VND-007', detected: 8,
+    reported_by: 'Graph validation (consent-chain check)',
+    finding: 'loyalty/join.js creates a wallet at Uphaar Gift Cards as soon as the join form is submitted, before the member answers the consent screen. Names and phone numbers leave even when the member then declines.',
+    pii: ['Name', 'PhoneNumber'],
+    principals: '≈ 1,150 members who joined in the last 60 days',
+    status_line: 'RCA complete · fix in progress',
+    trace: [
+      { name: 'Join Rewards form', kind: 'ui' },
+      { name: 'POST /api/loyalty/join', kind: 'api' },
+      { name: 'loyalty/join.js', kind: 'code', hit: true },
+      { name: 'createWallet()', kind: 'code', broken: true, caption: 'Consent check absent on this edge' },
+      { name: 'Uphaar Gift Cards', kind: 'processor' }
+    ],
+    lineages: [
+      { id: 'L-0311', sinks: ['loyalty_accounts'], trace: [
+        { name: 'POST /api/loyalty/join', kind: 'api' },
+        { name: 'loyalty/join.js', kind: 'code', hit: true },
+        { name: 'loyalty_accounts', kind: 'datastore', hit: true }
+      ] }
+    ],
+    code_paths: ['services/loyalty/join.js', 'services/loyalty/createWallet.js'],
+    analysis: [
+      { k: 'What', v: 'Member details reach the gift card partner before any consent decision exists.' },
+      { k: 'Why 1', v: 'createWallet() runs inside the join request, ahead of the consent screen.' },
+      { k: 'Why 2', v: 'Wallets were created early so that the first redemption would feel instant.' },
+      { k: 'Root', v: 'Calls to partners can be added to the join flow without a consent-ledger check.', root: true }
+    ],
+    plan: [
+      { action: 'Create the wallet at first redemption, after a consent-ledger check', control: 'CTRL-001', owner: 'Loyalty team', status: 'in progress' },
+      { action: 'Delete wallets of members who declined and get written confirmation from Uphaar', control: 'CTRL-009', owner: 'DPO office', status: 'open' }
+    ],
+    triage: { status: 'acknowledged', note: 'Wallet creation moves to first redemption in the next release.', updated_days_ago: 5, by: 'user-farhan' }
+  },
+  {
+    application_id: APP_REWARDS,
+    violation_id: 'V-2026-024', violation_ref: 'V-9c70e5', incident_id: 'INC-2026-024', incident_ref: 'INC-9c70e5',
+    severity: 'high', kind: 'Violation',
+    title: 'Points lookup shows any member\'s name, phone number and purchases',
+    clauses: ['S.8(5)'], activity_id: 'act-loyalty', vendor: null, detected: 8,
+    reported_by: 'Graph validation (safeguards check)',
+    finding: 'GET /api/points/:memberId returns the full record for any member id. It checks that the caller is signed in, but not that the record belongs to the caller.',
+    pii: ['Name', 'PhoneNumber', 'PurchaseHistory'],
+    principals: 'All members with a points balance (≈ 26,000)',
+    status_line: 'Remediation open',
+    trace: [
+      { name: 'My points page', kind: 'ui' },
+      { name: 'GET /api/points/:memberId', kind: 'api', broken: true, caption: 'No check that the record belongs to the caller' },
+      { name: 'points/lookup.js', kind: 'code', hit: true },
+      { name: 'points_ledger', kind: 'datastore', hit: true }
+    ],
+    lineages: [],
+    code_paths: ['services/points/lookup.js'],
+    analysis: [
+      { k: 'What', v: 'A signed-in member can read another member\'s record by changing the id.' },
+      { k: 'Why 1', v: 'The endpoint was built for the support desk and later reused in the app.' },
+      { k: 'Root', v: 'Endpoints that return personal data have no mandatory ownership check.', root: true }
+    ],
+    plan: [
+      { action: 'Return only the signed-in member\'s own record', control: 'CTRL-015', owner: 'Loyalty team', status: 'in progress' },
+      { action: 'Review access logs for lookups of other members\' records', control: 'CTRL-015', owner: 'SecOps', status: 'open' }
+    ],
+    triage: OPEN_TRIAGE
+  },
+  {
+    application_id: APP_REWARDS,
+    violation_id: 'V-2026-026', violation_ref: 'V-e81a47', incident_id: 'INC-2026-026', incident_ref: 'INC-e81a47',
+    severity: 'medium', kind: 'Breach',
+    title: 'Survey results sheet shared by an open link',
+    clauses: ['S.8(6)', 'S.8(5)'], activity_id: 'act-surveys', vendor: null, detected: 17,
+    reported_by: 'Employee report → DPO',
+    finding: 'A sheet of survey answers with member names and emails was shared with a store partner through a link that anyone could open. It stayed open for 3 days.',
+    pii: ['Name', 'EmailAddress', 'FeedbackComments'],
+    principals: '620 members in the sheet',
+    status_line: 'Contained · DPBI notified',
+    trace: [
+      { name: 'survey_answers', kind: 'datastore', hit: true },
+      { name: 'Results export', kind: 'code', hit: true },
+      { name: 'Shared sheet', kind: 'edge', broken: true, caption: 'Link open to anyone' },
+      { name: 'Store partner', kind: 'processor' }
+    ],
+    lineages: [],
+    code_paths: ['services/surveys/exportResults.js'],
+    analysis: [
+      { k: 'What', v: 'Identified survey answers were readable outside the company.' },
+      { k: 'Why 1', v: 'The export includes names and emails by default, though the partner needed only totals.' },
+      { k: 'Root', v: 'Exports with personal data have no approval step or link policy.', root: true }
+    ],
+    plan: [
+      { action: 'Close the link and check the access log', control: 'CTRL-015', owner: 'SecOps', status: 'done' },
+      { action: 'Inform the Board and the 620 members', control: 'CTRL-016', owner: 'DPO office', status: 'in progress' },
+      { action: 'Remove names and emails from survey exports', control: 'CTRL-015', owner: 'Loyalty team', status: 'open' }
+    ],
+    triage: { status: 'acknowledged', note: 'Link closed. Member messages are being sent.', updated_days_ago: 14, by: 'user-aparna' }
+  },
   {
     application_id: APP_REWARDS,
     violation_id: 'V-2026-027', violation_ref: 'V-0aa3f5', incident_id: 'INC-2026-027', incident_ref: 'INC-0aa3f5',
@@ -220,12 +484,98 @@ export const FINDINGS = [
     code_paths: ['services/referrals/invite.js'],
     analysis: [
       { k: 'What', v: 'Data of non-members is stored and reused.' },
+      { k: 'Why 1', v: 'The invite form treats the member\'s action as the friend\'s consent.' },
       { k: 'Root', v: 'Reminders reuse the stored number instead of a one-time invite link.', root: true }
     ],
     plan: [
-      { action: 'Send one invite link and do not store the friend\'s number', control: 'CTRL-002', owner: 'Loyalty team', status: 'open' }
+      { action: 'Give members an invite link to share and do not store the friend\'s number', control: 'CTRL-002', owner: 'Loyalty team', status: 'open' },
+      { action: 'Delete stored numbers of friends who never joined', control: 'CTRL-009', owner: 'DPO office', status: 'open' }
     ],
-    triage: { status: 'open', note: null, updated_days_ago: null, by: null }
+    triage: OPEN_TRIAGE
+  },
+  {
+    application_id: APP_REWARDS,
+    violation_id: 'V-2026-028', violation_ref: 'V-47b2dc', incident_id: 'INC-2026-028', incident_ref: 'INC-47b2dc',
+    severity: 'medium', kind: 'Rights gap',
+    title: 'Joining takes one tap, but leaving needs a call to support',
+    clauses: ['S.6(6)', 'S.6(4)'], activity_id: 'act-loyalty', vendor: null, detected: 15,
+    reported_by: 'Consent journey review',
+    finding: 'Members join from the app in one step. A preference centre is published, but the launcher that opens it is switched off, so to withdraw they must call support in office hours. S.6(6) requires withdrawing consent to be as easy as giving it.',
+    pii: ['Name', 'PhoneNumber', 'PurchaseHistory'],
+    principals: 'Every Rewards member',
+    status_line: 'Design in progress',
+    trace: [
+      { name: 'Rewards settings', kind: 'ui', broken: true, caption: 'No way to withdraw in the app' },
+      { name: 'Support call', kind: 'edge' },
+      { name: 'loyalty_accounts', kind: 'datastore', hit: true }
+    ],
+    lineages: [],
+    code_paths: ['apps/rewards/Settings.jsx'],
+    analysis: [
+      { k: 'What', v: 'Withdrawing consent is much harder than giving it.' },
+      { k: 'Root', v: 'The join flow was designed and released without a matching way to leave.', root: true }
+    ],
+    plan: [
+      { action: 'Switch on the launcher in Consent manager, under Branding, and publish', control: 'CTRL-005', owner: 'Loyalty team', status: 'in progress' }
+    ],
+    triage: OPEN_TRIAGE
+  },
+  {
+    application_id: APP_REWARDS,
+    violation_id: 'V-2026-029', violation_ref: 'V-b5306f', incident_id: 'INC-2026-029', incident_ref: 'INC-b5306f',
+    severity: 'medium', kind: 'Violation',
+    title: 'Pratibimb Surveys receives member data before its contract is signed',
+    clauses: ['S.8(2)'], activity_id: 'act-surveys', vendor: 'VND-008', detected: 12,
+    reported_by: 'Vendor agent',
+    finding: 'Survey invitations already send member names and emails to Pratibimb Surveys, but the Data Processing Agreement is still with the vendor for signature.',
+    pii: ['Name', 'EmailAddress', 'FeedbackComments'],
+    principals: '≈ 3,000 members invited to surveys',
+    status_line: 'Awaiting signature',
+    trace: [
+      { name: 'loyalty_accounts', kind: 'datastore', hit: true },
+      { name: 'surveys/sendInvites.js', kind: 'code', hit: true },
+      { name: 'Pratibimb Surveys', kind: 'processor', broken: true, caption: 'Contract not signed yet' }
+    ],
+    lineages: [],
+    code_paths: ['services/surveys/sendInvites.js'],
+    analysis: [
+      { k: 'What', v: 'A processor handles member data without a signed contract.' },
+      { k: 'Why 1', v: 'The survey launch date was fixed before legal review began.' },
+      { k: 'Root', v: 'Vendor access is switched on by the project team, not by contract status.', root: true }
+    ],
+    plan: [
+      { action: 'Pause invitations until the agreement is signed', control: 'CTRL-030', owner: 'Loyalty team', status: 'open' },
+      { action: 'Close the open contract clauses with Pratibimb Surveys', control: 'CTRL-030', owner: 'Legal', status: 'in progress' }
+    ],
+    triage: OPEN_TRIAGE
+  },
+  {
+    // Matches Notice design: the referral programme is the one gap in Rewards.
+    application_id: APP_REWARDS,
+    violation_id: 'V-2026-031', violation_ref: 'V-28f9c3', incident_id: 'INC-2026-031', incident_ref: 'INC-28f9c3',
+    severity: 'medium', kind: 'Violation',
+    title: 'Referral programme runs without a privacy notice',
+    clauses: ['S.5(1)(i)'], activity_id: 'act-referrals', vendor: null, detected: 14,
+    reported_by: 'Graph validation (notice linkage)',
+    finding: 'ReferralRewards collects names and phone numbers but is not linked to any notice. Members and invited friends are not told what is collected or why.',
+    pii: ['Name', 'PhoneNumber', 'ReferralSource'],
+    principals: 'Members who invite friends, and the friends they invite',
+    status_line: 'Open',
+    trace: [
+      { name: 'Invite a friend', kind: 'ui' },
+      { name: 'Privacy notice', kind: 'edge', broken: true, caption: 'No notice linked to this activity' },
+      { name: 'referrals', kind: 'datastore', hit: true }
+    ],
+    lineages: [],
+    code_paths: [],
+    analysis: [
+      { k: 'What', v: 'Personal data is collected with no notice.' },
+      { k: 'Root', v: 'The programme launched as an experiment and skipped the notice step.', root: true }
+    ],
+    plan: [
+      { action: 'Write and publish a notice for the referral programme', control: 'CTRL-003', owner: 'DPO office', status: 'open' }
+    ],
+    triage: OPEN_TRIAGE
   },
   {
     application_id: APP_REWARDS,
@@ -239,16 +589,51 @@ export const FINDINGS = [
     principals: '≈ 3,000 members',
     status_line: 'Open',
     trace: [
-      { name: 'survey_answers', kind: 'datastore', broken: true, caption: 'No retention job reads this table' }
+      { name: 'survey_answers', kind: 'datastore', hit: true },
+      { name: 'Retention job', kind: 'code', broken: true, caption: 'No retention job reads this table' }
     ],
     lineages: [],
-    code_paths: [],
-    analysis: [{ k: 'Root', v: 'The table was added after the retention job was configured.', root: true }],
+    code_paths: ['jobs/retention.js'],
+    analysis: [
+      { k: 'What', v: 'Survey answers outlive their 1-year retention period.' },
+      { k: 'Root', v: 'The table was added after the retention job was configured.', root: true }
+    ],
     plan: [{ action: 'Add survey answers to the retention job', control: 'CTRL-015', owner: 'Loyalty team', status: 'open' }],
-    triage: { status: 'open', note: null, updated_days_ago: null, by: null }
+    triage: OPEN_TRIAGE
   },
 
   // --- Seller Hub --------------------------------------------------------
+  {
+    application_id: APP_SELLER,
+    violation_id: 'V-2026-021', violation_ref: 'V-d3486b', incident_id: 'INC-2026-021', incident_ref: 'INC-d3486b',
+    severity: 'high', kind: 'Violation',
+    title: 'Weekly payout file leaves for the banking partner without encryption',
+    clauses: ['S.8(5)'], activity_id: 'act-seller-payouts', vendor: 'VND-010', detected: 11,
+    reported_by: 'Graph validation (safeguards check)',
+    finding: 'The payout job writes seller names, bank account numbers and IFSC codes to a CSV and sends it to Kosh Payouts. The data is encrypted in our database, but the file itself is not.',
+    pii: ['Name', 'BankAccountNumber', 'IFSCCode'],
+    principals: '≈ 4,700 sellers paid every week',
+    status_line: 'Remediation open',
+    trace: [
+      { name: 'payouts', kind: 'datastore', hit: true },
+      { name: 'payouts/weeklyExport.js', kind: 'code', hit: true },
+      { name: 'File transfer', kind: 'edge', broken: true, caption: 'No encryption step before transmission' },
+      { name: 'Kosh Payouts', kind: 'processor' }
+    ],
+    lineages: [],
+    code_paths: ['services/payouts/weeklyExport.js'],
+    analysis: [
+      { k: 'What', v: 'Bank details travel to the partner in a readable file.' },
+      { k: 'Why 1', v: 'The file format was agreed for a pilot with a few sellers and never revisited.' },
+      { k: 'Why 2', v: 'Security review covers APIs, not scheduled file transfers.' },
+      { k: 'Root', v: 'File transfers to processors have no mandatory encryption control.', root: true }
+    ],
+    plan: [
+      { action: 'Encrypt the payout file with the partner\'s public key', control: 'CTRL-015', owner: 'Platform', status: 'in progress' },
+      { action: 'Ask Kosh Payouts to delete old unencrypted files and confirm', control: 'CTRL-030', owner: 'Finance', status: 'open' }
+    ],
+    triage: { status: 'acknowledged', note: 'Encrypted file format agreed with the partner; testing this week.', updated_days_ago: 6, by: 'user-revathi' }
+  },
   {
     application_id: APP_SELLER,
     violation_id: 'V-2026-022', violation_ref: 'V-f2b9a4', incident_id: 'INC-2026-022', incident_ref: 'INC-f2b9a4',
@@ -266,10 +651,131 @@ export const FINDINGS = [
       { name: 'sellers', kind: 'datastore', hit: true }
     ],
     lineages: [],
-    code_paths: ['apps/seller-support/SellerProfile.jsx'],
-    analysis: [{ k: 'Root', v: 'The seller API returns full numbers to every role.', root: true }],
-    plan: [{ action: 'Mask PAN and bank numbers for every role except payouts', control: 'CTRL-001', owner: 'Seller operations', status: 'open' }],
-    triage: { status: 'open', note: null, updated_days_ago: null, by: null }
+    code_paths: ['apps/seller-support/SellerProfile.jsx', 'services/sellers/getSeller.js'],
+    analysis: [
+      { k: 'What', v: 'Identity and bank numbers are visible to staff who do not need them.' },
+      { k: 'Why 1', v: 'The support screen reuses the payouts team\'s seller profile.' },
+      { k: 'Root', v: 'The seller API returns full numbers to every role.', root: true }
+    ],
+    plan: [
+      { action: 'Mask PAN and bank numbers for every role except payouts', control: 'CTRL-015', owner: 'Seller operations', status: 'open' },
+      { action: 'Log each time a full number is viewed', control: 'CTRL-015', owner: 'Platform', status: 'open' }
+    ],
+    triage: OPEN_TRIAGE
+  },
+  {
+    application_id: APP_SELLER,
+    violation_id: 'V-2026-032', violation_ref: 'V-75ce09', incident_id: 'INC-2026-032', incident_ref: 'INC-75ce09',
+    severity: 'medium', kind: 'Violation',
+    title: 'KYC documents go for verification before the seller agrees',
+    clauses: ['S.6(1)', 'S.4(1)(a)'], activity_id: 'act-seller-kyc', vendor: 'VND-009', detected: 13,
+    reported_by: 'Graph validation (consent-chain check)',
+    finding: 'The PAN card and GST certificate are sent to Pehchaan Verify as soon as they are uploaded. The seller sees the consent screen only on the next step.',
+    pii: ['Name', 'PANNumber', 'GSTIN'],
+    principals: '≈ 380 sellers who applied in the last 60 days',
+    status_line: 'Fix in progress',
+    trace: [
+      { name: 'Document upload', kind: 'ui' },
+      { name: 'POST /api/sellers/documents', kind: 'api' },
+      { name: 'startVerification()', kind: 'code', broken: true, caption: 'Runs before the consent step' },
+      { name: 'Pehchaan Verify', kind: 'processor' }
+    ],
+    lineages: [],
+    code_paths: ['services/sellers/startVerification.js'],
+    analysis: [
+      { k: 'What', v: 'Identity documents are shared before consent is recorded.' },
+      { k: 'Why 1', v: 'Verification was started early to shorten onboarding.' },
+      { k: 'Root', v: 'The onboarding steps are not tied to the consent ledger.', root: true }
+    ],
+    plan: [
+      { action: 'Start verification only after a consent event exists', control: 'CTRL-001', owner: 'Seller operations', status: 'in progress' }
+    ],
+    triage: OPEN_TRIAGE
+  },
+  {
+    application_id: APP_SELLER,
+    violation_id: 'V-2026-034', violation_ref: 'V-1fa6d2', incident_id: 'INC-2026-034', incident_ref: 'INC-1fa6d2',
+    severity: 'medium', kind: 'Breach',
+    title: 'Payout statements emailed to the wrong sellers',
+    clauses: ['S.8(6)', 'S.8(5)'], activity_id: 'act-seller-payouts', vendor: null, detected: 24,
+    reported_by: 'Seller complaint → DPO',
+    finding: 'A sorting error in the monthly mail job sent 86 sellers a statement that belonged to another seller, with that seller\'s name and bank account number.',
+    pii: ['Name', 'BankAccountNumber', 'IFSCCode'],
+    principals: '86 sellers whose statement went to someone else',
+    status_line: 'Contained · DPBI notified',
+    trace: [
+      { name: 'payouts', kind: 'datastore', hit: true },
+      { name: 'payouts/mailStatements.js', kind: 'code', broken: true, caption: 'Statement matched to the wrong recipient' },
+      { name: 'Statement email', kind: 'edge' }
+    ],
+    lineages: [],
+    code_paths: ['services/payouts/mailStatements.js'],
+    analysis: [
+      { k: 'What', v: 'Bank details of 86 sellers were disclosed to other sellers.' },
+      { k: 'Why 1', v: 'Statements and recipients were matched by list position, not by seller id.' },
+      { k: 'Root', v: 'Bulk mailings with personal data go out without a recipient check.', root: true }
+    ],
+    plan: [
+      { action: 'Stop the mail job and match statements by seller id', control: 'CTRL-015', owner: 'Platform', status: 'done' },
+      { action: 'Inform the Board and the 86 sellers', control: 'CTRL-016', owner: 'DPO office', status: 'done' },
+      { action: 'Replace attachments with a link that needs sign-in', control: 'CTRL-015', owner: 'Seller operations', status: 'open' }
+    ],
+    triage: { status: 'acknowledged', note: 'Sellers informed. Statement links are planned.', updated_days_ago: 20, by: 'user-aparna' }
+  },
+  {
+    application_id: APP_SELLER,
+    violation_id: 'V-2026-035', violation_ref: 'V-c8205e', incident_id: 'INC-2026-035', incident_ref: 'INC-c8205e',
+    severity: 'medium', kind: 'Rights gap',
+    title: 'Corrected bank details do not reach the payout partner',
+    clauses: ['S.12(2)', 'S.8(3)'], activity_id: 'act-seller-payouts', vendor: 'VND-010', detected: 16,
+    reported_by: 'DSAR desk',
+    finding: 'When a seller corrects a bank account number, only the Seller Hub profile changes. Kosh Payouts keeps the old number until someone updates it by hand.',
+    pii: ['Name', 'BankAccountNumber', 'IFSCCode'],
+    principals: '≈ 60 sellers who changed bank details this quarter',
+    status_line: 'Open',
+    trace: [
+      { name: 'Seller profile', kind: 'ui' },
+      { name: 'sellers', kind: 'datastore', hit: true },
+      { name: 'Partner update', kind: 'edge', broken: true, caption: 'Correction not passed on to the partner' },
+      { name: 'Kosh Payouts', kind: 'processor' }
+    ],
+    lineages: [],
+    code_paths: ['services/sellers/updateBankDetails.js'],
+    analysis: [
+      { k: 'What', v: 'The partner pays from bank details the seller has already corrected.' },
+      { k: 'Root', v: 'Corrections are saved in one system and not sent to the others that hold a copy.', root: true }
+    ],
+    plan: [
+      { action: 'Send corrections to Kosh Payouts automatically', control: 'CTRL-010', owner: 'Platform', status: 'open' }
+    ],
+    triage: OPEN_TRIAGE
+  },
+  {
+    application_id: APP_SELLER,
+    violation_id: 'V-2026-037', violation_ref: 'V-90b17a', incident_id: 'INC-2026-037', incident_ref: 'INC-90b17a',
+    severity: 'low', kind: 'Violation',
+    title: 'PAN numbers are written to application logs',
+    clauses: ['S.8(5)', 'S.8(7)'], activity_id: 'act-seller-kyc', vendor: null, detected: 19,
+    reported_by: 'Graph validation (safeguards check)',
+    finding: 'When a KYC check fails, the error log records the full request, including the seller\'s PAN. Logs are open to all engineers and have no deletion date.',
+    pii: ['Name', 'PANNumber'],
+    principals: '≈ 210 sellers with a failed check',
+    status_line: 'Open',
+    trace: [
+      { name: 'KYC check', kind: 'code', hit: true },
+      { name: 'Error logger', kind: 'code', broken: true, caption: 'Full request logged without masking' },
+      { name: 'application_logs', kind: 'datastore' }
+    ],
+    lineages: [],
+    code_paths: ['services/sellers/kycCheck.js'],
+    analysis: [
+      { k: 'What', v: 'PAN numbers are copied into a store that was never meant to hold them.' },
+      { k: 'Root', v: 'The shared logger does not mask personal data.', root: true }
+    ],
+    plan: [
+      { action: 'Mask personal data in the shared logger and delete the affected logs', control: 'CTRL-015', owner: 'Platform', status: 'open' }
+    ],
+    triage: OPEN_TRIAGE
   },
   {
     application_id: APP_SELLER,
@@ -281,14 +787,18 @@ export const FINDINGS = [
     finding: 'When a seller application is rejected, its PAN card and GST certificate stay in storage with no end date.',
     pii: ['Name', 'PANNumber', 'GSTIN'],
     principals: '≈ 640 rejected applicants',
-    status_line: 'Open',
+    status_line: 'Fixed',
     trace: [
+      { name: 'sellers/reject.js', kind: 'code', hit: true },
       { name: 'kyc_documents', kind: 'datastore', broken: true, caption: 'No deletion when an application is rejected' }
     ],
     lineages: [],
     code_paths: ['services/sellers/reject.js'],
-    analysis: [{ k: 'Root', v: 'The reject flow updates the status but never deletes documents.', root: true }],
-    plan: [{ action: 'Delete KYC documents 30 days after a rejection', control: 'CTRL-015', owner: 'Seller operations', status: 'open' }],
+    analysis: [
+      { k: 'What', v: 'Documents of people who never became sellers were kept.' },
+      { k: 'Root', v: 'The reject flow updated the status but never deleted documents.', root: true }
+    ],
+    plan: [{ action: 'Delete KYC documents 30 days after a rejection', control: 'CTRL-015', owner: 'Seller operations', status: 'done' }],
     triage: { status: 'resolved', note: 'Deletion job shipped and verified.', updated_days_ago: 3, by: 'user-revathi' }
   }
 ];

@@ -111,9 +111,9 @@ const GUIDES_BY_LOCALE = {
           heading: 'Build the screen',
           steps: [
             'In Consent manager, start a new screen from a starting point, a copy of an existing screen, or blank.',
-            'Choose the widget type: a modal, a form in the page, or a preference centre.',
+            'Every screen is a consent banner and its preference centre: the banner asks on the first visit, the preference centre is where people change their mind.',
             'Add the purposes you need consent for. Each one is its own toggle, and none is ticked in advance.',
-            'Set the brand accent and check the live preview. The preview draws the screen exactly as the SDK will.'
+            'Set the brand accent and the launcher (the round button that opens the preference centre), and check the live preview. The preview draws the screen exactly as the SDK will.'
           ]
         },
         {
@@ -128,7 +128,41 @@ const GUIDES_BY_LOCALE = {
           steps: [
             'Request approval. An Organization Admin or DPO approves, or approves and publishes in one step.',
             'Publishing freezes a version. Editing it later starts the next version; people keep seeing the published one until you publish again.',
-            'Add the screen to your app with the SDK guide in Settings, and give people a preference centre where they can withdraw.'
+            'Add the screen to your app with the SDK guide in Settings. The launcher gives people the preference centre, where they can withdraw, on every page.'
+          ]
+        }
+      ]
+    },
+    {
+      id: 'look-up-consent',
+      title: 'How to look up who consented',
+      summary: 'Find who agreed to a purpose, what data it covers, and prove it with a signed receipt.',
+      moduleId: 'vault',
+      forPaths: ['/vault'],
+      clauses: ['S.6(1)', 'S.6(4)', 'S.6(10)'],
+      sections: [
+        {
+          heading: 'What the vault holds',
+          paragraphs: [
+            'Every answer people give on a published consent screen is written to the vault: who agreed to which purpose, on which screen version, in which language. A withdrawal does not delete the record; it is added to it.',
+            'A consent is one person and one purpose. A PII type counts it once for every purpose that collects that data.'
+          ]
+        },
+        {
+          heading: 'Find the people',
+          steps: [
+            'Read the figures at the top: active consents, withdrawals and the withdrawal rate for the application you have selected.',
+            'Use "By purpose" to see each purpose, or "By PII type" to see which purposes collect a kind of data.',
+            'Select a row to see who holds it now, newest first, 50 at a time.',
+            'Search by name, email or ID to find one person directly.'
+          ]
+        },
+        {
+          heading: 'Prove it',
+          steps: [
+            'Open a person to see every action they took, newest first, with the screen and version they answered.',
+            'Download their receipt: a signed copy of what they agreed to, which shows if anyone changes it.',
+            'If they gave or withdrew consent by phone or on paper, record it with "Record a decision" and say why in the note. You need the "Record consent" permission.'
           ]
         }
       ]

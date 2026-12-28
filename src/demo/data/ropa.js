@@ -15,7 +15,7 @@ export const ACTIVITIES = [
   {
     activity_id: 'act-registration', application_id: APP_STORE, activity: 'CustomerAccountRegistration',
     purpose_key: 'account_signup', description: 'Create and keep a shopping account so customers can sign in, save addresses and see past orders.',
-    legal_basis: 'Consent', stores: ['customers', 'auth_sessions'], vendors: [],
+    legal_basis: 'Consent', stores: ['customers', 'auth_sessions'], vendors: ['VND-001'],
     pii: ['Name', 'EmailAddress', 'PhoneNumber', 'Password'], transfers: 'domestic', children: 'No', children_flags: [],
     registered: 210, clauses: ['S.4(1)(a)', 'S.5(1)(i)', 'S.6(1)', 'S.8(5)']
   },
@@ -34,7 +34,7 @@ export const ACTIVITIES = [
     registered: 205, clauses: ['S.6(1)', 'S.8(2)', 'S.8(5)']
   },
   {
-    // Story 1: the campaign shares data with a vendor and nothing checks consent.
+    // Story 3: the campaign shares data with a vendor that has no contract.
     activity_id: 'act-festive', application_id: APP_STORE, activity: 'FestiveSaleCampaign',
     purpose_key: 'festive_offers', description: 'Send festive sale alerts by SMS, WhatsApp and email to customers who bought in the same category last year.',
     legal_basis: 'Consent', stores: ['customers', 'campaign_audiences'], vendors: ['VND-001'],

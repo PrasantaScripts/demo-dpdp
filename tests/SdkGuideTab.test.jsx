@@ -198,7 +198,7 @@ describe('Settings → SDK guide', () => {
     expect(text()).toContain('Before you start, get these from your consent manager admin');
     expect(text()).toContain('Your consent manager address');
     expect(text()).toContain('An SDK key for your application');
-    expect(text()).toContain('The ID of the consent screen to show at sign-up');
+    expect(text()).toContain('The ID of the consent banner to show at sign-up');
     expect(text()).toContain('The purpose keys your privacy team set up');
 
     const firstCopy = [...container.querySelectorAll('button')].find((el) => el.textContent.includes('Copy'));
@@ -308,6 +308,25 @@ describe('Settings → SDK guide — after the screen opens', () => {
       expect(named).toContain(method);
       expect(phpSource).toContain(`public function ${method}(`);
     }
+  });
+
+  // Two widget types and the launcher (owner, 2026-12-22): the guide explains
+  // the round button, how to turn it off or move it, and no longer mentions
+  // the embedded form's container.
+  it('T-GUIDE-20 the launcher is explained, with how to turn it off or move it; the embedded form is gone', async () => {
+    await render();
+    expect(text()).toContain('a round button in the corner of every page');
+    expect(codeBlocks()).toContain('launcher: false');
+    expect(codeBlocks()).toContain("launcher: { position: 'bottom-left' }");
+    expect(text()).toContain('DpdpConsent.showBanner({ language })');
+    expect(text()).toContain('DpdpConsent.init({ apiKey, defaultLanguage, launcher })');
+    // The embedded form and its container went with the modal.
+    expect(text()).not.toContain('Embedded form');
+    expect(codeBlocks()).not.toContain('container:');
+    expect(codeBlocks()).not.toContain('consent-slot');
+
+    await click(button('PHP'));
+    expect(text()).toContain('a round button in the corner of every page');
   });
 
   it('T-GUIDE-19 any other backend can check consent with one call', async () => {

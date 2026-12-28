@@ -7,14 +7,12 @@ import { normalizePurposeKey } from '../../../lib/purposeKey.js';
 import { normalizeDesign } from '../../../lib/screenDesign.js';
 import { PENDING_APPROVAL_LABEL } from '../../../lib/statusTone.js';
 
-// The editor's widget labels, and what the API calls them.
-// The widget types; the banner, removed on 2026-11-17, is back (owner, 2026-11-29)
-// and comes last, so an older group keeps its order.
+// The editor's widget labels, and what the API calls them. Two since
+// 2026-12-22 (owner): the consent banner and the preference centre it opens,
+// which the launcher on the host page opens too. Every new screen is the pair.
 export const WIDGET_API = {
-  'Consent modal': 'modal',
-  'Embedded form': 'form',
-  'Preference center': 'prefcenter',
-  'Consent banner': 'banner'
+  'Consent banner': 'banner',
+  'Preference center': 'prefcenter'
 };
 
 export const WIDGET_LABEL = Object.fromEntries(Object.entries(WIDGET_API).map(([label, api]) => [api, label]));
@@ -22,17 +20,24 @@ export const WIDGET_LABEL = Object.fromEntries(Object.entries(WIDGET_API).map(([
 // The widget types in the order they are listed (and a group is made in).
 export const WIDGET_LABELS = Object.keys(WIDGET_API);
 
-export function inWidgetOrder(labels) {
-  return WIDGET_LABELS.filter((label) => labels.includes(label));
-}
-
-// Short names for the list's widget chips, so three fit on one line.
+// Short names for the list's widget chips.
 export const WIDGET_SHORT = {
-  'Consent modal': 'Modal',
-  'Embedded form': 'Form',
-  'Preference center': 'Pref. center',
-  'Consent banner': 'Banner'
+  'Consent banner': 'Banner',
+  'Preference center': 'Pref. center'
 };
+
+// Where the launcher sits on the host page, and what a screen saved before it
+// existed shows (server/src/constants/widgetTypes.js).
+export const LAUNCHER_POSITIONS = ['bottom-right', 'bottom-left'];
+export const DEFAULT_LAUNCHER = { show: true, position: 'bottom-right' };
+
+export function launcherOf(branding) {
+  const launcher = branding?.launcher;
+  return {
+    show: typeof launcher?.show === 'boolean' ? launcher.show : DEFAULT_LAUNCHER.show,
+    position: LAUNCHER_POSITIONS.includes(launcher?.position) ? launcher.position : DEFAULT_LAUNCHER.position
+  };
+}
 
 // The row's state, in words.
 export const ROW_STATUS_TEXT = {
@@ -150,7 +155,7 @@ export function screenFromServer(s, { brandAccents, noticeByPurpose }) {
     server_id: s.id,
     application_id: String(s.application_id),
     name: nameEntry ? nameEntry.en : '',
-    widget: WIDGET_LABEL[s.widget_type] || 'Consent modal',
+    widget: WIDGET_LABEL[s.widget_type] || 'Consent banner',
     // Made together with a screen of each other ticked type (2026-11-17).
     group_id: s.group_id || null,
     status: s.status,
@@ -163,6 +168,8 @@ export function screenFromServer(s, { brandAccents, noticeByPurpose }) {
     accent_hex: s.branding?.accent_hex || brandAccents[0],
     // The logo exactly as stored (D-07, bug B-3: every save used to null it).
     logo_url: s.branding?.logo_url ?? null,
+    // The round button that opens the preference centre (2026-12-22).
+    launcher: launcherOf(s.branding),
     // The design the server resolved for this screen (§3.10): the same values
     // the SDK draws the real screen with.
     design: normalizeDesign(s.design),
@@ -207,11 +214,11 @@ export function nextDisplayId(existing) {
 }
 
 /**
- * A new screen that is not saved yet. `widgets` are the widget types it will
- * be created for (one screen per type, joined as a group, 2026-11-17).
+ * A new screen that is not saved yet. It is created as the pair (2026-12-22):
+ * a consent banner and its preference centre, one screen each, joined as a group.
  */
-export function unsavedScreen({ appId, displayId, accentHex, name = 'Untitled consent screen', widgets = [WIDGET_LABELS[0]], languages = { en: true, hi: false, bn: false }, purposes = [], extra = {} }) {
-  const ordered = inWidgetOrder(widgets);
+export function unsavedScreen({ appId, displayId, accentHex, name = 'Untitled consent screen', languages = { en: true, hi: false, bn: false }, purposes = [], extra = {} }) {
+  const ordered = [...WIDGET_LABELS];
   return {
     rowKey: `draft:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
     id: displayId,
@@ -226,6 +233,7 @@ export function unsavedScreen({ appId, displayId, accentHex, name = 'Untitled co
     updated: new Date().toISOString().slice(0, 10),
     accent_hex: accentHex,
     logo_url: null,
+    launcher: { ...DEFAULT_LAUNCHER },
     design: normalizeDesign(null),
     template_key: 'default',
     languages: { en: true, ...languages },
@@ -253,8 +261,8 @@ export function apiBody(s) {
   return {
     application_id: s.application_id,
     name: namesWithEnglish(s.translated_names, s.name),
-    widget_type: WIDGET_API[s.widget] || 'modal',
-    branding: { accent_hex: s.accent_hex, logo_url: s.logo_url ?? null },
+    widget_type: WIDGET_API[s.widget] || 'banner',
+    branding: { accent_hex: s.accent_hex, logo_url: s.logo_url ?? null, launcher: launcherOf({ launcher: s.launcher }) },
     template_key: s.template_key || 'default',
     languages: s.languages,
     purpose_blocks: {
@@ -272,11 +280,36 @@ export function apiBody(s) {
   };
 }
 
-// The POST body: a new screen is created once per ticked widget type (2026-11-17).
+// The POST body: a new screen is created once per widget type (2026-11-17) —
+// the banner and its preference centre (2026-12-22).
 export function createBody(s) {
   const body = apiBody(s);
   if (s.widgets) body.widget_types = s.widgets.map((label) => WIDGET_API[label]);
   return body;
+}
+
+// Add purpose: the application's own purposes not on the screen yet, grouped
+// by whether a published notice exists. A retired purpose is not offered
+// (2026-11-27), nor a legitimate use (S.7, 2026-12-22): it needs no consent,
+// so it is never a switch (lint C18) — the screens list it read-only under
+// "Uses without consent" instead.
+export function addCandidates({ purposes, screenPurposes, noticeByPurpose }) {
+  const onScreen = new Set((screenPurposes || []).map((p) => normalizePurposeKey(p.key)));
+  const candidates = [];
+  const legitimateUses = [];
+  for (const purpose of purposes || []) {
+    if (purpose.status === 'retired') continue;
+    const entry = { key: purpose.key, title: purpose.title || purpose.key };
+    if (purpose.lawful_basis === 'legitimate_use') legitimateUses.push(entry);
+    else if (!onScreen.has(normalizePurposeKey(purpose.key))) candidates.push(entry);
+  }
+  const hasPublishedNotice = (c) => (noticeByPurpose[normalizePurposeKey(c.key)]?.version || 0) > 0;
+  return {
+    candidates,
+    withNotice: candidates.filter(hasPublishedNotice),
+    withoutNotice: candidates.filter((c) => !hasPublishedNotice(c)),
+    legitimateUses
+  };
 }
 
 // A purpose from the application's Purpose record, as a purpose block of the

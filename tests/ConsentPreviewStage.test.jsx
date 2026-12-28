@@ -41,11 +41,12 @@ afterEach(() => {
 const widget = () => container.querySelector('[data-sdk-preview]')?.firstElementChild?.shadowRoot;
 
 describe('Preview states', () => {
-  it('offers first-visit states for a modal or form, and preference-centre states for My consents', () => {
-    expect(scenariosFor('ask').map((s) => s.label)).toEqual(['First visit', 'Purposes chosen', 'Save failed']);
-    expect(scenariosFor('prefcenter').map((s) => s.label)).toEqual(['No answers yet', 'Consent given', 'Withdrawing']);
+  // Two widget types since 2026-12-22: the banner's states and the preference
+  // centre's, each ending with the launcher (the page once people answered).
+  it('offers the banner\'s states and the preference centre\'s, each with the launcher', () => {
+    expect(scenariosFor('prefcenter').map((s) => s.label)).toEqual(['No answers yet', 'Consent given', 'Withdrawing', 'Launcher']);
     // A state that does not exist for the widget falls back to its first one.
-    expect(scenarioFor('ask', 'withdrawing')).toBe('first');
+    expect(scenarioFor('banner', 'withdrawing')).toBe('bar');
     expect(scenarioFor('prefcenter', 'given')).toBe('given');
   });
 
@@ -68,7 +69,7 @@ describe('Preview states', () => {
   });
 
   it('a banner has its own states: the bar, and Manage preferences opened', () => {
-    expect(scenariosFor('banner').map((s) => s.label)).toEqual(['Banner', 'Manage preferences', 'Save failed']);
+    expect(scenariosFor('banner').map((s) => s.label)).toEqual(['Banner', 'Manage preferences', 'Save failed', 'Launcher']);
     render(<SdkPreview screen={previewScreen('banner')} mode="ask" scenario="bar" language="en" applicationName="apnaMarket" grievance={null} />);
     expect(widget().querySelector('.banner .banner-card')).not.toBeNull();
     expect([...widget().querySelectorAll('.pair button')].map((b) => b.textContent)).toEqual(['Reject all', 'Accept all']);
@@ -94,16 +95,18 @@ describe('The stage', () => {
     expect(previewCss('desktop')).not.toContain('align-items: flex-end');
   });
 
-  it('puts an embedded form inside the host page form, and a modal over the page', () => {
-    render(<PreviewStage device="mobile" hostTheme="dark" placement="inline" appName="apnaMarket" widget={<span data-widget="" />} />);
+  it('draws the widget over the host page, in a phone or a desktop window', () => {
+    render(<PreviewStage device="mobile" hostTheme="dark" appName="apnaMarket" widget={<span data-widget="" />} />);
     const frame = container.querySelector('[data-device-frame]');
     expect(frame.dataset.deviceFrame).toBe('mobile');
     expect(frame.dataset.hostTheme).toBe('dark');
-    expect(container.querySelector('[data-host-slot] [data-widget]')).not.toBeNull();
+    // No embedded form (retired 2026-12-22): nothing sits inside the page.
+    expect(container.querySelector('[data-host-slot]')).toBeNull();
+    expect(container.querySelector('[data-widget]')).not.toBeNull();
     act(() => root.unmount());
 
-    render(<PreviewStage device="desktop" hostTheme="light" placement="center" appName="apnaMarket" widget={<span data-widget="" />} />);
-    expect(container.querySelector('[data-host-slot]')).toBeNull();
+    render(<PreviewStage device="desktop" hostTheme="light" appName="apnaMarket" widget={<span data-widget="" />} />);
+    expect(container.querySelector('[data-device-frame]').dataset.deviceFrame).toBe('desktop');
     expect(container.querySelector('[data-widget]')).not.toBeNull();
   });
 });

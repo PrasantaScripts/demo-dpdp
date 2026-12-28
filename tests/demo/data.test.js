@@ -17,6 +17,8 @@ import {
 import { consentSummary, listAnalysisRuns, purposePrincipals } from '@/demo/pages/reports.js';
 import { noticeBlockers, openFindingsOf, checksOf } from '@/demo/pages/shared.js';
 import { translateNoticeBody } from '@/demo/writer.js';
+import { translatePolicyBody } from '@/demo/policyWriter.js';
+import { policyFacts } from '@/demo/policyFacts.js';
 
 const APPLICATIONS = [APP_STORE, APP_REWARDS, APP_SELLER];
 let db;
@@ -145,6 +147,27 @@ describe('every id points at a record that exists', () => {
     }
   });
 
+  it('every consent screen is a banner with its preference centre', () => {
+    const banners = db.screens.filter((screen) => screen.widget_type === 'banner');
+    expect(db.screens).toHaveLength(banners.length * 2);
+    for (const banner of banners) {
+      const pair = db.screens.filter((screen) => screen.group_id === banner.group_id);
+      expect(pair.map((screen) => screen.widget_type)).toEqual(['banner', 'prefcenter']);
+      expect(pair[1].purpose_blocks).toEqual(banner.purpose_blocks);
+    }
+  });
+
+  it('uses without consent have a clause and are never asked for on a screen', () => {
+    for (const applicationId of APPLICATIONS) {
+      const uses = db.purposes.filter((purpose) => purpose.application_id === applicationId && purpose.lawful_basis === 'legitimate_use');
+      expect(uses.length).toBeGreaterThan(0);
+      for (const use of uses) {
+        expect(use.legitimate_use_clause).toMatch(/^7\([a-i]\)$/);
+        expect(db.screens.some((screen) => screen.purpose_blocks.en.some((block) => block.purpose_key === use.key)), use.key).toBe(false);
+      }
+    }
+  });
+
   it('DSAR purposes and DPIA activities exist in the request\'s application', () => {
     for (const request of db.requests) {
       for (const key of request.purposes) {
@@ -261,19 +284,19 @@ describe('the totals on the first screen match the lists behind them', () => {
 });
 
 describe('the five demo stories', () => {
-  it('story 1: a marketing activity sends data to a vendor with no consent check, and Root cause shows the broken step and the fix', () => {
-    const finding = db.findings.find((candidate) => candidate.incident_id === 'INC-2026-041');
+  it('story 1: sign-up sends data to the CRM vendor with no consent check, and Root cause shows the broken step and the fix', () => {
+    const finding = db.findings.find((candidate) => candidate.incident_id === 'INC-2026-001');
     expect(finding.severity).toBe('high');
     const activity = db.activities.find((candidate) => candidate.activity_id === finding.activity_id);
-    expect(activity.purpose_key).toBe('festive_offers');
+    expect(activity.purpose_key).toBe('account_signup');
     const broken = finding.trace.filter((step) => step.broken);
     expect(broken).toHaveLength(1);
     expect(broken[0].caption).toMatch(/consent/i);
     expect(finding.trace[finding.trace.length - 1].kind).toBe('processor');
     expect(finding.plan.length).toBeGreaterThan(0);
     expect(finding.analysis.some((row) => row.root)).toBe(true);
-    // Visible on Monitor, and nobody has a consent for that purpose.
-    expect(buildMonitorPage(APP_STORE).violations[0].id).toBe(finding.violation_id);
+    // The two demo violations lead Monitor, and nobody has a marketing consent.
+    expect(buildMonitorPage(APP_STORE).violations.slice(0, 2).map((row) => row.id)).toEqual(['V-2026-014', 'V-2026-015']);
     expect(consentSummary(APP_STORE).purposes.some((purpose) => purpose.purpose_key === 'festive_offers')).toBe(false);
   });
 
@@ -289,12 +312,21 @@ describe('the five demo stories', () => {
     for (const request of dueSoon) expect(request.draft).toBeTruthy();
   });
 
+  it('every request says what the person asked for, in English too', () => {
+    for (const applicationId of APPLICATIONS) {
+      for (const request of buildDsarPage(applicationId).requests) {
+        expect(request.message || request.transcription, request.id).toBeTruthy();
+        if (request.lang !== 'en') expect(request.message_en, request.id).toBeTruthy();
+      }
+    }
+  });
+
   it('story 3: an active vendor gets personal data with no contract and links to the story 1 violation', () => {
     const vendor = buildVendorsPage(APP_STORE).vendors.find((candidate) => candidate.id === 'VND-001');
     expect(vendor.status).toBe('missing');
     expect(vendor.pii.length).toBeGreaterThan(0);
     expect(vendor.via).toContain('FestiveSaleCampaign');
-    const storyOne = db.findings.find((candidate) => candidate.incident_id === 'INC-2026-041');
+    const storyOne = db.findings.find((candidate) => candidate.incident_id === 'INC-2026-001');
     expect(vendor.violation_refs).toContain(storyOne.violation_ref);
     expect(buildMonitorPage(APP_STORE).vendors.missing).toBe(1);
   });
@@ -324,6 +356,28 @@ describe('the five demo stories', () => {
   });
 });
 
+describe('every application shows a mix of issues', () => {
+  for (const applicationId of APPLICATIONS) {
+    it(`two or more high issues, all three kinds, each with a root cause and a fix (${applicationId})`, () => {
+      const open = openFindingsOf(applicationId);
+      expect(open.filter((finding) => finding.severity === 'high').length).toBeGreaterThanOrEqual(2);
+      expect(new Set(open.map((finding) => finding.kind))).toEqual(new Set(['Violation', 'Breach', 'Rights gap']));
+      for (const finding of open) {
+        expect(finding.trace.filter((step) => step.broken), finding.incident_id).toHaveLength(1);
+        expect(finding.analysis.filter((row) => row.root), finding.incident_id).toHaveLength(1);
+        expect(finding.plan.length, finding.incident_id).toBeGreaterThan(0);
+      }
+      const controls = buildClausesPage().controls;
+      for (const finding of open) for (const step of finding.plan) expect(controls[step.control], step.control).toBeTruthy();
+      const runs = listAnalysisRuns(applicationId).slice().reverse().map((run) => run.counts.compliance_report);
+      for (let index = 1; index < runs.length; index += 1) {
+        expect(runs[index].open_violations).toBeLessThan(runs[index - 1].open_violations);
+        expect(runs[index].compliance_score).toBeGreaterThan(runs[index - 1].compliance_score);
+      }
+    });
+  }
+});
+
 describe('dates are fresh and readable', () => {
   it('no stored date is invalid', () => {
     const dates = [];
@@ -344,6 +398,22 @@ describe('dates are fresh and readable', () => {
     expect(translateNoticeBody(notice.body_by_language.en, 'hi')).toBe(notice.body_by_language.hi);
     expect(translateNoticeBody(notice.generated.original.body_by_language.en, 'bn')).toBe(notice.generated.original.body_by_language.bn);
     expect(translateNoticeBody('A sentence nobody wrote a translation for.', 'hi')).toBeNull();
+  });
+
+  it('policy texts exist in every language listed, and their translations are whole', () => {
+    for (const document of db.policies) {
+      if (!document.enabled || document.kind === 'legitimate_uses') continue;
+      const facts = policyFacts(document, db);
+      for (const language of document.languages) {
+        const text = document.body_by_language[language];
+        expect(text, `${document.application_id} ${document.kind} ${language}`).toBeTruthy();
+        expect(text).not.toMatch(/undefined|null/);
+        if (document.version > 0) expect(text).not.toContain('[[');
+        // Translating the English, blanks filled in, gives the stored translation.
+        if (language !== 'en') expect(translatePolicyBody(document.kind, facts, document.body_by_language.en, language)).toBe(text);
+      }
+      expect(translatePolicyBody(document.kind, facts, 'A line nobody translated.', 'hi')).toBeNull();
+    }
   });
 
   it('no list is empty and no list is long', () => {

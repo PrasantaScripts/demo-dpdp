@@ -33,7 +33,8 @@ const OUTCOME_WORDS = {
 const FEATURE_WORDS = {
   notice_translation: 'Notice translation',
   screen_translation: 'Consent screen translation',
-  notice_audio: 'Notice audio (read aloud)'
+  notice_audio: 'Notice audio (read aloud)',
+  policy_translation: 'Policy translation'
 };
 
 // A report from a server without Sarvam figures yet reads as nothing spent.

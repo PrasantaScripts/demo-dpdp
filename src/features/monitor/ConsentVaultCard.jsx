@@ -74,7 +74,12 @@ function PiiChip({ pii, onOpen }) {
   );
 }
 
-export function ConsentVaultCard({ onSummaryChange }) {
+/**
+ * @param {{ onSummaryChange?: Function, actions?: React.ReactNode }} props
+ *   actions: the header's link to the full Consent vault page (passed by
+ *   MonitorPage, so the card itself needs no router)
+ */
+export function ConsentVaultCard({ onSummaryChange, actions }) {
   // Whichever application the shell is showing.
   const currentAppId = useSelector((state) => state.session?.currentAppId);
   const appList = useSelector((state) => state.session?.appList) || [];
@@ -158,6 +163,7 @@ export function ConsentVaultCard({ onSummaryChange }) {
       tabIndex={-1}
       title="Consent record vault"
       hint="Immutable ledger · application → purpose · select a row for its principals"
+      actions={actions}
       className="outline-none"
     >
       <form role="search" aria-label="Search the vault" className="flex items-center gap-2" onSubmit={search}>

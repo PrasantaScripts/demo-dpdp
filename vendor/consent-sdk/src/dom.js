@@ -1,5 +1,4 @@
-// Small DOM helpers for the widget: elements, icons, and the host page's
-// container for an embedded form.
+// Small DOM helpers for the widget: elements and icons.
 
 export function el(tag, attributes = {}, children = []) {
   const node = document.createElement(tag);
@@ -38,12 +37,6 @@ export function icon(name, className = 'icon') {
 export function logoUrl(screen) {
   const url = screen.branding?.logo_url;
   return typeof url === 'string' && /^https?:\/\//i.test(url) ? url : null;
-}
-
-export function resolveContainer(container) {
-  if (!container) return null;
-  if (typeof container === 'string') return document.querySelector(container);
-  return container.nodeType === 1 ? container : null;
 }
 
 // What Tab can reach inside the widget, in order.

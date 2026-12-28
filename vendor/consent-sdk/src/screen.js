@@ -41,7 +41,14 @@ export const FALLBACK_DESIGN = Object.freeze({
       confirm_title: 'Withdraw your consent?',
       confirm_body: 'Your data will no longer be used for:',
       confirm_after: 'You can give your consent again at any time.',
-      confirm_withdraw: 'Withdraw consent', confirm_keep: 'Keep consent'
+      confirm_withdraw: 'Withdraw consent', confirm_keep: 'Keep consent',
+      // 2026-12-22: policy documents and the uses without consent.
+      more_info: 'More information', back: 'Back',
+      without_consent: 'Uses without consent',
+      without_consent_text: 'We also use some of your data without asking, because the law allows it (DPDP Act, Section 7). There is nothing to switch on or off here.',
+      allowed_by_law: 'Allowed by law',
+      document_failed: 'Could not open this document. Please try again.',
+      new_tab: 'opens in a new tab'
     }
   },
   css: ''
@@ -159,14 +166,11 @@ export function cssVariables(design, screen) {
     .join('; ');
 }
 
-// Where the widget sits. A form is always in the page; otherwise the design
-// says (centred, or docked at the bottom of the window).
-export function placementOf(design, widgetType) {
-  if (widgetType === 'form') return 'inline';
-  // A banner is always the bar at the bottom (owner, 2026-11-29).
-  if (widgetType === 'banner') return 'banner';
-  const placement = design.styles?.placement;
-  return ['center', 'bottom', 'inline'].includes(placement) ? placement : 'center';
+// Where the widget sits: a banner is the bar at the bottom of the window
+// (owner, 2026-11-29); the preference centre is centred over the page. Two
+// widget types since 2026-12-22, so the design no longer chooses.
+export function placementOf(widgetType) {
+  return widgetType === 'banner' ? 'banner' : 'center';
 }
 
 // 'EmailAddress' → 'Email Address', when the design asks for spaced labels.

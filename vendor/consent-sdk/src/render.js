@@ -4,7 +4,7 @@
 // are drawn in purposeView.js and chromeView.js; what each button sends is in
 // answers.js.
 //
-// Mode 'ask' (modal, form, banner): every toggle starts OFF; "I agree…", Accept all,
+// Mode 'ask' (the banner): every toggle starts OFF; "I agree…", Accept all,
 // Reject all and Not now each answer for every purpose on the screen.
 // Mode 'prefcenter' ("My Consents"): a toggle is ON when accepted, and one
 // Save sends what changed, either way (PDF Flow D, amended 2026-09-21).
@@ -16,7 +16,7 @@ import {
 } from './screen.js';
 import { directionOf, wordLanguage } from './chromeWords.js';
 import { accentVariables } from './theme.js';
-import { el, resolveContainer } from './dom.js';
+import { el } from './dom.js';
 import { focusSelector, restoreFocus, trapTab } from './focus.js';
 import { createAnswers } from './answers.js';
 import { syncPurpose } from './purposeView.js';
@@ -33,12 +33,14 @@ import { buildBannerCard } from './bannerView.js';
  * @param {string}   options.language     language to show first
  * @param {object}   options.accepted     { purpose_key: true } — what is accepted now (prefcenter)
  * @param {Array}    [options.currentConsent]  current_consent entries, for each purpose's status line
- * @param {Element|string} [options.container] where a `form` screen goes
+ * @param {Array}    [options.policies]        the application's published documents, for "More information"
+ * @param {Array}    [options.legitimateUses]  its uses without consent (S.7), listed read-only
+ * @param {Function} [options.loadPolicy]      (kind, language) → Promise<{ title, body, language }>
  * @param {Function} options.send         (action, purposes, language) → Promise<{ ok, message? }>
  * @param {Function} options.onClose      called once when the widget goes away
  * @returns {{ close: Function, host: Element }}
  */
-export function renderScreen({ screen, applicationName = '', grievance = null, mode, language, accepted = {}, currentConsent = [], container, send, loadLanguage, onClose }) {
+export function renderScreen({ screen, applicationName = '', grievance = null, mode, language, accepted = {}, currentConsent = [], policies = [], legitimateUses = [], loadPolicy, send, loadLanguage, onClose }) {
   const design = designOf(screen);
   const languages = screenLanguages(screen);
   const blocksFor = (code) => purposeBlocks(screen, code);
@@ -55,7 +57,8 @@ export function renderScreen({ screen, applicationName = '', grievance = null, m
     loadingLanguage: '', // a language whose text is on its way
     message: null,      // { kind: 'error' | 'ok', text }
     confirm: null,      // { keys, from }: the withdrawal confirmation is open
-    expanded: false     // banner: Manage preferences has opened the full screen
+    expanded: false,    // banner: Manage preferences has opened the full screen
+    reader: null        // an open document: { kind, status: loading|ready|error, title, body, language }
   };
   for (const key of keys) {
     state.baseline[key] = mode === 'prefcenter' && accepted[key] === true;
@@ -66,9 +69,8 @@ export function renderScreen({ screen, applicationName = '', grievance = null, m
   const root = host.attachShadow({ mode: 'open' });
   let closed = false;
 
-  const placement = mode === 'prefcenter' ? 'center' : placementOf(design, screen.widget_type);
-  const inlineTarget = placement === 'inline' ? resolveContainer(container) : null;
-  (inlineTarget || document.body).appendChild(host);
+  const placement = mode === 'prefcenter' ? 'center' : placementOf(screen.widget_type);
+  document.body.appendChild(host);
   // A banner is a bar until "Manage preferences" opens the full screen,
   // which is then drawn centred like the modal.
   const isBanner = placement === 'banner';
@@ -107,6 +109,11 @@ export function renderScreen({ screen, applicationName = '', grievance = null, m
       draw();
       return;
     }
+    // An open document goes back to the screen first.
+    if (state.reader) {
+      closeReader();
+      return;
+    }
     // A banner's full screen goes back to the bar; nothing is answered.
     if (isBanner && state.expanded && !state.busy) {
       state.expanded = false;
@@ -122,6 +129,32 @@ export function renderScreen({ screen, applicationName = '', grievance = null, m
     state.expanded = true;
     draw();
     root.querySelector('.card')?.focus();
+  }
+
+  // A document from "More information", in the language being read. It is
+  // fetched each time it is opened; a failure says so and Back still works.
+  async function openPolicy(kind) {
+    if (typeof loadPolicy !== 'function') return;
+    const opening = { kind, status: 'loading', title: '', body: '', language: state.language };
+    state.reader = opening;
+    draw();
+    root.querySelector('[data-action="close-reader"]')?.focus();
+    try {
+      const text = await loadPolicy(kind, state.language);
+      if (closed || state.reader !== opening) return;
+      state.reader = { kind, status: 'ready', title: text?.title || '', body: text?.body || '', language: text?.language || 'en' };
+    } catch {
+      if (closed || state.reader !== opening) return;
+      state.reader = { ...opening, status: 'error' };
+    }
+    draw();
+  }
+
+  function closeReader() {
+    const kind = state.reader?.kind;
+    state.reader = null;
+    draw();
+    (root.querySelector(`[data-policy="${kind}"]`) || root.querySelector('.card'))?.focus();
   }
 
   function toggle(key, checked) {
@@ -184,6 +217,8 @@ export function renderScreen({ screen, applicationName = '', grievance = null, m
   const view = {
     screen, design, mode, keys, state, languages, blocksFor, applicationName, grievance,
     currentConsent: Array.isArray(currentConsent) ? currentConsent : [],
+    policies: Array.isArray(policies) ? policies : [],
+    legitimateUses: Array.isArray(legitimateUses) ? legitimateUses : [],
     titleId: `dpdp-title-${screen.display_id || 'screen'}`,
     purposeParts: {},
     words: () => wordsOf(design, state.language),
@@ -203,7 +238,9 @@ export function renderScreen({ screen, applicationName = '', grievance = null, m
       toggleNotice: (which) => { state.openNotices[which] = !state.openNotices[which]; draw(); },
       toggleLanguageList: () => { state.languageListOpen = !state.languageListOpen; draw(); },
       manage,
-      switchLanguage
+      switchLanguage,
+      openPolicy,
+      closeReader
     }
   };
 
@@ -226,11 +263,12 @@ export function renderScreen({ screen, applicationName = '', grievance = null, m
       ({ card, footer } = buildFullCard(view, languagePicker, where === 'center'));
     }
 
-    const FRAMES = { bottom: 'bottom', inline: 'inline', banner: 'banner' };
-    const frameClass = FRAMES[where] || 'overlay';
-    // `prefcenter` widens the card a little: it carries more per purpose.
+    const frameClass = where === 'banner' ? 'banner' : 'overlay';
+    // `prefcenter` widens the card a little: it carries more per purpose. The
+    // banner's Manage preferences view is drawn the same way (`expanded`).
+    const wide = mode === 'prefcenter' ? ' prefcenter' : (isBanner && state.expanded ? ' expanded' : '');
     const frame = el('div', {
-      className: mode === 'prefcenter' ? `${frameClass} prefcenter` : frameClass,
+      className: `${frameClass}${wide}`,
       style: accentVariables(design, screen) || null
     }, [el('div', { className: 'stack' }, [card])]);
     const wrapper = el('div', { className: 'dpdp', lang: state.language, dir: directionOf(state.language), style: cssVariables(design, screen) }, [frame]);

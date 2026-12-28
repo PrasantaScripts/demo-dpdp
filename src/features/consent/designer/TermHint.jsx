@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/pri
 // Plain-language meanings of the DPDP and product terms the designer uses
 // (docs/REDESIGN_NOTES.md §8.4), shown behind a small "?" next to the term.
 export const TERMS = {
-  widget: 'How the consent request appears in your app: a pop-up, a form inside a page, or a preference centre where people manage what they agreed to.',
+  widget: 'How the consent request appears in your app: a banner on the first visit, and a preference centre where people manage what they agreed to — opened by the launcher in the corner of every page.',
   purpose: 'One reason you use personal data, such as "KYC verification". Each purpose gets its own toggle, so people can agree to some and not others (S.6(1)).',
   dataItem: 'A piece of personal data the purpose uses, such as an Aadhaar number. The screen must name every item it asks for (S.5(1)(i)).',
   notice: 'The plain-language notice that explains a purpose (S.5(1)). Each purpose must have a published notice before the screen can go live.',

@@ -61,7 +61,7 @@ export function ScreensList({ designer, pageData, onOpenScreen }) {
   }
 
   function duplicate(record) {
-    createScreen(duplicateFields(record.screen, record.members));
+    createScreen(duplicateFields(record.screen));
   }
 
   const rowActions = (record) => [

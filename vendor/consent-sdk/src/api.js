@@ -6,7 +6,7 @@ const TIMEOUT_MS = 10000;
 // What the SDK uses whenever it has nothing better: no user, no consent, no
 // screens. The host application keeps working (PDF §B.1, "Default data").
 export function emptyPayload() {
-  return { application_name: '', application_id: '', grievance_contact: null, user: null, current_consent: [], screens: [] };
+  return { application_name: '', application_id: '', grievance_contact: null, user: null, current_consent: [], screens: [], policies: [], legitimate_uses: [] };
 }
 
 // Whatever comes back, hand on the same shape.
@@ -19,7 +19,11 @@ function normalisePayload(data) {
     grievance_contact: data && typeof data.grievance_contact === 'object' ? data.grievance_contact : null,
     user: data && data.user ? data.user : null,
     current_consent: Array.isArray(data?.current_consent) ? data.current_consent : [],
-    screens: Array.isArray(data?.screens) ? data.screens : []
+    screens: Array.isArray(data?.screens) ? data.screens : [],
+    // The application's published documents and its uses without consent
+    // (2026-12-22), shown in a screen's full view.
+    policies: Array.isArray(data?.policies) ? data.policies : [],
+    legitimate_uses: Array.isArray(data?.legitimate_uses) ? data.legitimate_uses : []
   };
 }
 
@@ -53,6 +57,16 @@ export async function fetchScreens(config, externalUserId, want = {}) {
   const response = await request(url, { method: 'GET', headers: { 'X-Api-Key': config.apiKey } });
   if (!response.ok) throw new Error(`GET /sdk/v1/screens failed with ${response.status}`);
   return normalisePayload(await response.json());
+}
+
+// GET /sdk/v1/policies/:kind?language= — one published document's text, when
+// the person opens it (2026-12-22). Throws if the call fails; the reader says so.
+export async function fetchPolicy(config, kind, language) {
+  const url = new URL(`/sdk/v1/policies/${encodeURIComponent(kind)}`, config.baseUrl);
+  if (language) url.searchParams.set('language', language);
+  const response = await request(url, { method: 'GET', headers: { 'X-Api-Key': config.apiKey } });
+  if (!response.ok) throw new Error(`GET /sdk/v1/policies/${kind} failed with ${response.status}`);
+  return response.json();
 }
 
 // POST /sdk/v1/consents — submit or withdraw. Never throws for an HTTP

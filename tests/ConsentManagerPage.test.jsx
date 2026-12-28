@@ -116,6 +116,8 @@ vi.mock('../src/api/consent.api.js', () => ({
 vi.mock('../src/api/settings.api.js', () => ({
   getOrganization: vi.fn(async () => ({ grievance_contact: { name: 'Priya', email: 'dpo@reddington.in', phone: '' } }))
 }));
+// The application's policy documents (2026-12-22): none switched on.
+vi.mock('../src/api/policies.api.js', () => ({ listPolicies: vi.fn(async () => []) }));
 vi.mock('../src/api/notices.api.js', () => ({
   listNotices: vi.fn(async () => ({ data: [
     { id: 'n-kyc', code: 'NTC-002', purpose_key: 'kyc_verification', version: 3, title: 'KYC notice', body_by_language: { en: 'We collect your Aadhaar to verify you.' } },
@@ -169,7 +171,7 @@ beforeEach(() => {
   // "Sign Up", saved earlier with two purposes.
   savedScreens = [{
     id: 'srv-1', application_id: 'app-e', display_id: 'SCR-001', name: [{ en: 'Sign Up' }],
-    widget_type: 'modal', branding: { accent_hex: '#e05a00' }, languages: { en: true, hi: false, bn: true },
+    widget_type: 'banner', branding: { accent_hex: '#e05a00' }, languages: { en: true, hi: false, bn: true },
     status: 'draft', version: 0, approval: { status: 'none' }, updated_on: '2026-09-18T10:00:00Z',
     purpose_blocks: { en: [
       { purpose_key: 'kyc_verification', title: 'KYC verification', activity: 'Verify who you are', items: ['AadhaarNumber', 'PANNumber'], retention_text: '8 years (RBI)', notice_id: 'n-kyc', notice_version: 3 },
@@ -213,6 +215,13 @@ const previewText = () => preview()?.textContent || '';
 const inPreview = (label) => [...preview().querySelectorAll('button')].find((b) => b.textContent.trim() === label);
 // The one next-step button for this person (NextStep, in the action bar).
 const stepAction = () => document.querySelector('[data-next-step-action]');
+// Every first-visit screen is a banner (2026-12-22): its purposes, switches and
+// notices are in its full view, the preview's "Manage preferences" state.
+async function showFullPreview() {
+  const state = [...document.querySelectorAll('[data-testid="preview-states"] button')]
+    .find((b) => b.textContent.trim() === 'Manage preferences');
+  await click(state);
+}
 
 async function renderPage(path = '/consent') {
   const router = createMemoryRouter([
@@ -468,7 +477,7 @@ describe('Consent manager', () => {
     expect(rowLanguages().textContent).toBe('EN/BN');
     expect(rows()[0].querySelector('[data-row-counts]').textContent).toBe('2 purposes · 3 PII');
     expect(rows()[0].querySelector('[data-row-state]').textContent).toBe('Draft');
-    expect([...rows()[0].querySelectorAll('[data-row-type]')].map((c) => c.dataset.rowType)).toEqual(['Consent modal']);
+    expect([...rows()[0].querySelectorAll('[data-row-type]')].map((c) => c.dataset.rowType)).toEqual(['Consent banner']);
 
     // Languages come from one dropdown of tick boxes — English plus any of the
     // 22 Eighth-Schedule languages (§3.11).
@@ -612,7 +621,7 @@ describe('Consent manager', () => {
     await goToStep('Review & publish');
     expect(text()).toContain('The application has a published preference centre');
     expect(text()).toContain('Checks · DPDP S.5 & S.6');
-    expect(text()).toContain('16 of 16 checks pass');
+    expect(text()).toContain('17 of 17 checks pass');
   });
 
   it('runs the server’s own lint rules — a purpose with no record and no notice fails', async () => {
@@ -620,8 +629,8 @@ describe('Consent manager', () => {
     await openScreen();
     await goToStep('Review & publish');
     // C16 (a published preference centre) is not listed while there is none
-    // (2026-11-13): no warning, so the 16 others are all there is.
-    expect(text()).toContain('15 of 15 checks pass');
+    // (2026-11-13): no warning, so the 17 others are all there is.
+    expect(text()).toContain('16 of 16 checks pass');
     expect(text()).not.toContain('must be fixed before');
 
     // A purpose with no published notice can no longer be added (T-PUR-30):
@@ -642,7 +651,7 @@ describe('Consent manager', () => {
     await renderPage();
     await openScreen();
     await goToStep('Review & publish');
-    expect(text()).toMatch(/\d+ of 15 checks pass/);
+    expect(text()).toMatch(/\d+ of 16 checks pass/);
     expect(text()).toContain('must be fixed before it can be sent for approval or published.');
     expect(text()).toContain('unknown: order_processing');         // no Purpose record
     expect(text()).toContain('no notice for: order_processing');   // no notice
@@ -738,6 +747,7 @@ describe('Consent manager', () => {
   it('the preview shows purpose titles and opens the notice text', async () => {
     await renderPage();
     await openScreen();
+    await showFullPreview();
     const previewNames = () => [...preview().querySelectorAll('.purpose .name')].map((n) => n.textContent);
     expect(previewNames()).toEqual(['KYC verification', 'Profile management']);
     expect(previewNames()).not.toContain('kyc_verification');
@@ -774,6 +784,7 @@ describe('Consent manager', () => {
     };
     await renderPage();
     await openScreen();
+    await showFullPreview();
 
     // The design's style tokens reach the SDK as CSS variables.
     const style = preview().querySelector('.dpdp').getAttribute('style');
@@ -806,6 +817,7 @@ describe('Consent manager', () => {
     savedScreens[0].languages = { en: true, ta: true };
     await renderPage();
     await openScreen();
+    await showFullPreview();
     await goToStep('Notice & languages');
 
     await click(previewChip('தமிழ்'));
@@ -824,12 +836,13 @@ describe('Consent manager', () => {
   it('the preview toggles can be switched, without pre-ticking anything', async () => {
     await renderPage();
     await openScreen();
+    await showFullPreview();
     await goToStep('Review & publish');
     const toggle = preview().querySelector('input[data-purpose="kyc_verification"]');
     expect(toggle.checked).toBe(false);                    // never pre-ticked
     await click(toggle);
     expect(toggle.checked).toBe(true);
-    expect(text()).toContain('15 of 15 checks pass'); // "No pre-ticked toggles" still passes
+    expect(text()).toContain('16 of 16 checks pass'); // "No pre-ticked toggles" still passes
   });
 
   it('a new screen is listed as not saved, then takes the server’s id on save', async () => {
@@ -1145,6 +1158,7 @@ describe('Live preview — data item names', () => {
     savedScreens[0].languages = { en: true, ta: true };
     await renderPage();
     await openScreen();
+    await showFullPreview();
     const chips = () => [...preview().querySelectorAll('.chip')].map((c) => c.textContent);
     expect(chips()).toContain('AadhaarNumber');
 
@@ -1155,44 +1169,50 @@ describe('Live preview — data item names', () => {
 });
 
 // The live preview is the SDK's own drawing (2026-11-12): the same widget the
-// application shows, for each of the four types — only not pinned over the
-// page, and without the dark background.
-describe('Live preview — drawn by the SDK, for each widget type', () => {
-  const widgetSelect = () => document.querySelector('[data-testid="widget-select"]');
+// application shows — only not pinned over the page, and without the dark
+// background. Two widget types since 2026-12-22 (owner): the consent banner
+// and its preference centre.
+describe('Live preview — drawn by the SDK, for the banner and the preference centre', () => {
   const frameClass = () => preview().querySelector('.dpdp').firstElementChild.className;
   const previewStyles = () => [...preview().querySelectorAll('style')].map((tag) => tag.textContent).join('\n');
-  // The Basics step's widget type cards (one card per type).
-  async function chooseWidget(label) {
-    await act(async () => { widgetSelect().querySelector(`[data-value="${label}"]`).click(); });
-    await settle();
+  const previewTab = (label) => [...document.querySelectorAll('[data-testid="preview-types"] button')].find((b) => b.textContent === label);
+  const stateTab = (label) => [...document.querySelectorAll('[data-testid="preview-states"] button')].find((b) => b.textContent.trim() === label);
+  // The saved banner and its preference centre, as one group.
+  function asPair() {
+    savedScreens[0].group_id = 'g1';
+    savedScreens.push({ ...structuredClone(savedScreens[0]), id: 'srv-2', display_id: 'SCR-002', widget_type: 'prefcenter' });
   }
 
-  it('T-PREVIEW-01 Consent modal: the SDK\'s own card, with I agree / Not now, drawn inside the preview stage', async () => {
+  it('T-PREVIEW-01 Consent banner: the SDK\'s own bar, with Reject all | Accept all and Manage preferences, drawn inside the preview stage', async () => {
     await renderPage();
     await openScreen();
-    expect(document.querySelector('[data-sdk-preview]').dataset.sdkPreview).toBe('modal');
-    expect(frameClass()).toBe('overlay');
-    expect(inPreview('I agree to the selected purposes')).toBeDefined();
-    expect(inPreview('Not now')).toBeDefined();
-    // Drawn inside the preview stage (2026-11-29): its scrim covers the
-    // stage's host page, not the editor.
-    expect(previewStyles()).toMatch(/\.overlay, \.bottom, \.banner \{[^}]*position: absolute;/);
+    expect(document.querySelector('[data-sdk-preview]').dataset.sdkPreview).toBe('banner');
+    expect(frameClass()).toBe('banner');
+    expect(inPreview('Reject all')).toBeDefined();
+    expect(inPreview('Accept all')).toBeDefined();
+    expect(inPreview('Manage preferences')).toBeDefined();
+    // Drawn inside the preview stage (2026-11-29): it sits on the stage's
+    // host page, not over the editor.
+    expect(previewStyles()).toMatch(/\.overlay, \.banner \{[^}]*position: absolute;/);
     expect(document.querySelector('[data-device-frame] [data-sdk-preview]')).not.toBeNull();
     expect(document.querySelector('[data-preview-frame]')).toBeNull();     // no hand-made frame any more
   });
 
-  it('T-PREVIEW-03 Embedded form: the SDK\'s inline form', async () => {
+  it('T-PREVIEW-03 the banner\'s "Manage preferences" state: every purpose, with I agree and Not now', async () => {
     await renderPage();
     await openScreen();
-    await chooseWidget('Embedded form');
-    expect(document.querySelector('[data-sdk-preview]').dataset.sdkPreview).toBe('form');
-    expect(frameClass()).toBe('inline');
+    await click(stateTab('Manage preferences'));
+    expect(frameClass()).toBe('overlay expanded'); // drawn like the preference centre (W-6)
+    expect(inPreview('I agree to the selected purposes')).toBeDefined();
+    expect(inPreview('Not now')).toBeDefined();
+    expect(preview().querySelector('input[data-purpose="kyc_verification"]').checked).toBe(false);
   });
 
   it('T-PREVIEW-04 Preference center: Save (only after a change) and Close, not I agree / Not now', async () => {
+    asPair();
     await renderPage();
     await openScreen();
-    await chooseWidget('Preference center');
+    await click(previewTab('Preference center'));
     expect(document.querySelector('[data-sdk-preview]').dataset.sdkPreview).toBe('prefcenter');
     expect(inPreview('I agree to the selected purposes')).toBeUndefined();
     expect(inPreview('Not now')).toBeUndefined();
@@ -1229,7 +1249,7 @@ describe('Consent manager — loading skeleton', () => {
     act(() => root.unmount());
     root = createRoot(container);
     consentApi.listScreens.mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
-    await renderPage('/consent?screen=srv-1&step=basics');
+    await renderPage('/consent?screen=srv-1&step=purposes');
     expect(document.querySelector('[data-testid="consent-skeleton"] [data-skeleton-preview]')).not.toBeNull();
     await act(async () => { release(await listBefore({})); });
     await settle();
@@ -1237,22 +1257,11 @@ describe('Consent manager — loading skeleton', () => {
   });
 });
 
-// Product owner, 2026-11-17: New screen makes one screen per ticked widget
-// type, joined in a group; publishing one publishes the whole group. Since
-// Phase 4 (docs/SCREEN_SPECS.md §5) a new screen ticks one type to start.
-describe('Consent manager — one screen per widget type', () => {
-  // The Widget type cards of a new screen (Basics step).
-  const typesSelect = () => document.querySelector('[data-testid="widget-types-select"]');
-  const ticked = () => [...typesSelect().querySelectorAll('[data-value]')]
-    .filter((card) => card.getAttribute('aria-pressed') === 'true')
-    .map((card) => card.dataset.value);
-  // Three types, no cookie banner (mentor, 2026-11-17).
-  const LABELS = ['Consent modal', 'Embedded form', 'Preference center'];
-  async function tickType(label) {
-    await act(async () => { typesSelect().querySelector(`[data-value="${label}"]`).click(); });
-    await settle();
-  }
-
+// Product owner, 2026-11-17: New screen makes one screen per widget type,
+// joined in a group; publishing one publishes the whole group. Since
+// 2026-12-22 (owner) there are two types and every new screen is the pair: a
+// consent banner and its preference centre.
+describe('Consent manager — a banner and its preference centre', () => {
   // A server screen of one type in group g1, as GET /consent-screens lists it.
   function grouped(id, displayId, widgetType, extra = {}) {
     return {
@@ -1262,29 +1271,14 @@ describe('Consent manager — one screen per widget type', () => {
     };
   }
 
-  it('T-GRP-10 New screen: one widget type ticked to start, more can be ticked; Save draft creates one screen for each, shown as one row', async () => {
+  it('T-GRP-10 New screen: no widget type to choose; Save draft creates the banner and its preference centre, shown as one row', async () => {
     await renderPage();
     await newScreen();
     expect(document.querySelector('[data-testid="widget-select"]')).toBeNull();
-    // One type to start (spec §5), and the others can be ticked too.
-    expect(typesSelect().dataset.value).toBe('Consent modal');
-    await tickType('Embedded form');
-    await tickType('Preference center');
-    expect(typesSelect().dataset.value).toBe(LABELS.join(','));
-    expect(ticked()).toEqual(LABELS);
-
-    // Untick all; the last one left cannot be unticked.
-    await tickType('Embedded form');
-    await tickType('Preference center');
-    await tickType('Consent modal');
-    expect(typesSelect().dataset.value).toBe('Consent modal');
-    await tickType('Preference center');
-    expect(ticked()).toEqual(['Consent modal', 'Preference center']);
-    // No extra line under it (2026-11-17).
-    expect(text()).not.toContain('Creates 2 screens');
+    expect(document.querySelector('[data-testid="widget-types-select"]')).toBeNull();
 
     consentApi.createScreen.mockResolvedValueOnce({
-      id: 'srv-m', display_id: 'SCR-002', widget_type: 'modal', group_id: 'g9', status: 'draft', approval: { status: 'none' },
+      id: 'srv-b', display_id: 'SCR-002', widget_type: 'banner', group_id: 'g9', status: 'draft', approval: { status: 'none' },
       group_screens: [{
         id: 'srv-p', application_id: 'app-e', display_id: 'SCR-003', widget_type: 'prefcenter', group_id: 'g9',
         name: [{ en: 'Untitled consent screen' }], branding: { accent_hex: '#e05a00' }, languages: { en: true },
@@ -1292,17 +1286,17 @@ describe('Consent manager — one screen per widget type', () => {
       }]
     });
     await click(button('Save draft'));
-    expect(consentApi.createScreen).toHaveBeenCalledWith(expect.objectContaining({ widget_types: ['modal', 'prefcenter'] }));
+    expect(consentApi.createScreen).toHaveBeenCalledWith(expect.objectContaining({ widget_types: ['banner', 'prefcenter'] }));
     // One row for the screen, naming its types — not a row per type.
     await backToList();
     expect(rows()).toHaveLength(2);
     const groupRow = rows().find((r) => r.querySelector('[data-row-id="SCR-002"]'));
     expect([...groupRow.querySelectorAll('[data-row-type]')].map((c) => c.dataset.rowId)).toEqual(['SCR-002', 'SCR-003']);
-    expect([...groupRow.querySelectorAll('[data-row-type]')].map((c) => c.dataset.rowType)).toEqual(['Consent modal', 'Preference center']);
+    expect([...groupRow.querySelectorAll('[data-row-type]')].map((c) => c.dataset.rowType)).toEqual(['Consent banner', 'Preference center']);
   });
 
   it('T-GRP-11 a group is one row and one editor; publishing it updates every screen of the group', async () => {
-    savedScreens = [grouped('srv-1', 'SCR-001', 'modal'), grouped('srv-2', 'SCR-002', 'prefcenter')];
+    savedScreens = [grouped('srv-1', 'SCR-001', 'banner'), grouped('srv-2', 'SCR-002', 'prefcenter')];
     consentApi.approveAndPublishScreen.mockResolvedValueOnce({
       id: 'srv-1', status: 'published', version: 1, approval: { status: 'approved', self_approved: true },
       group_published: [{ ...grouped('srv-2', 'SCR-002', 'prefcenter'), status: 'published', version: 1, approval: { status: 'approved' } }]
@@ -1310,17 +1304,10 @@ describe('Consent manager — one screen per widget type', () => {
     await renderPage();
     expect(rows()).toHaveLength(1);
     expect([...rows()[0].querySelectorAll('[data-row-type]')].map((c) => c.dataset.rowId)).toEqual(['SCR-001', 'SCR-002']);
-    expect([...rows()[0].querySelectorAll('[data-row-type]')].map((c) => c.dataset.rowType)).toEqual(['Consent modal', 'Preference center']);
+    expect([...rows()[0].querySelectorAll('[data-row-type]')].map((c) => c.dataset.rowType)).toEqual(['Consent banner', 'Preference center']);
 
-    // The types are fixed in a group: the cards name them, greyed out,
-    // with no extra line under them (2026-11-17).
     await openScreen();
-    expect(document.querySelector('[data-testid="widget-select"]')).toBeNull();
-    expect(typesSelect().disabled).toBe(true);
-    expect(typesSelect().dataset.value).toBe('Consent modal,Preference center');
-    expect(document.querySelector('[data-testid="group-note"]')).toBeNull();
     expect(text()).not.toContain('Publishing updates all');
-
     await click(button('Approve & publish'));
     expect(consentApi.approveAndPublishScreen).toHaveBeenCalledWith('srv-1');
     await backToList();
@@ -1329,48 +1316,119 @@ describe('Consent manager — one screen per widget type', () => {
     expect(rows()[0].querySelector('[data-row-state]').textContent).toBe('Publishedv1');
   });
 
-  it('T-GRP-13 Preview as: one tab per widget type of the screen, each drawn by the SDK', async () => {
-    savedScreens = [grouped('srv-1', 'SCR-001', 'modal'), grouped('srv-2', 'SCR-002', 'form'), grouped('srv-3', 'SCR-003', 'prefcenter')];
+  it('T-GRP-13 Preview as: the banner and the preference centre, each drawn by the SDK', async () => {
+    savedScreens = [grouped('srv-1', 'SCR-001', 'banner'), grouped('srv-2', 'SCR-002', 'prefcenter')];
     await renderPage();
     await openScreen();
     const tabs = () => [...document.querySelectorAll('[data-testid="preview-types"] button')];
-    expect(tabs().map((tab) => tab.textContent)).toEqual(['Consent modal', 'Embedded form', 'Preference center']);
+    expect(tabs().map((tab) => tab.textContent)).toEqual(['Consent banner', 'Preference center']);
     expect(tabs()[0].getAttribute('aria-pressed')).toBe('true');
-    expect(document.querySelector('[data-sdk-preview]').dataset.sdkPreview).toBe('modal');
+    expect(document.querySelector('[data-sdk-preview]').dataset.sdkPreview).toBe('banner');
 
-    await click(tabs()[2]);
+    await click(tabs()[1]);
     expect(document.querySelector('[data-sdk-preview]').dataset.sdkPreview).toBe('prefcenter');
     expect(text()).toContain('Live preview · Preference center');
     expect(inPreview('Save')).toBeDefined();
 
-    await click(tabs()[1]);
-    expect(document.querySelector('[data-sdk-preview]').dataset.sdkPreview).toBe('form');
-
     // A screen on its own has no tabs.
     act(() => root.unmount());
-    savedScreens = [grouped('srv-9', 'SCR-009', 'modal', { group_id: null })];
+    savedScreens = [grouped('srv-9', 'SCR-009', 'banner', { group_id: null })];
     root = createRoot(container);
     await renderPage();
     await openScreen();
     expect(document.querySelector('[data-testid="preview-types"]')).toBeNull();
   });
 
-  // Removed on 2026-11-17 (mentor); the owner brought the banner back on
-  // 2026-11-29. It comes last, so an older group keeps its order.
-  it('T-GRP-12 the Consent banner is offered again, last: for a new screen and for a screen on its own (owner, 2026-11-29)', async () => {
+  it('T-GRP-12 the retired types are never offered: no Basics step and no widget type cards', async () => {
     await renderPage();
     await openScreen();
-    // The saved screen on its own: its Widget type cards.
-    expect([...document.querySelector('[data-testid="widget-select"]').querySelectorAll('[data-value]')].map((o) => o.dataset.value))
-      .toEqual(['Consent modal', 'Embedded form', 'Preference center', 'Consent banner']);
+    const steps = [...document.querySelectorAll('nav[aria-label="Designer steps"] [data-step-label]')].map((node) => node.textContent);
+    expect(steps).toEqual(['Purposes & data', 'Notice & languages', 'Branding', 'Review & publish']);
+    expect(text()).not.toContain('Consent modal');
+    expect(text()).not.toContain('Embedded form');
+  });
+});
 
-    await backToList();
-    await newScreen();
-    expect([...typesSelect().querySelectorAll('[data-value]')].map((o) => o.dataset.value))
-      .toEqual(['Consent modal', 'Embedded form', 'Preference center', 'Consent banner']);
-    // Ticked, it is saved as widget_type "banner".
-    await tickType('Consent banner');
-    expect(typesSelect().dataset.value).toBe('Consent modal,Consent banner');
+// The Basics step went with the widget type picker (owner, 2026-12-22): the
+// screen's name is edited in the designer's header, on every step, and the
+// launcher — the round button that opens the preference centre on every page
+// — is set in Branding.
+describe('Consent manager — the name in the header, and the launcher (2026-12-22)', () => {
+  const nameField = () => document.getElementById('consent-screen-name');
+  const typeName = async (value) => {
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(nameField(), value);
+      nameField().dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await settle();
+  };
+  const launcherBox = () => document.getElementById('consent-launcher-show');
+  const corner = (position) => document.querySelector(`[data-testid="launcher-position"] [data-position="${position}"]`);
+  const stateTab = (label) => [...document.querySelectorAll('[data-testid="preview-states"] button')].find((b) => b.textContent.trim() === label);
+
+  it('T-WT-20 the screen name is edited in the designer header, on every step, beside its application', async () => {
+    await renderPage();
+    await openScreen();
+    const header = document.querySelector('[data-designer-header]');
+    expect(header.querySelector('#consent-screen-name').value).toBe('Sign Up');
+    expect(header.querySelector('label[for="consent-screen-name"]').textContent).toBe('Screen name');
+    expect(header.textContent).toContain('Electronics market');
+    await goToStep('Branding');
+    await typeName('Welcome — your choices');
+    await click(button('Save draft'));
+    expect(consentApi.patchScreen.mock.calls[0][1].name[0]).toEqual({ en: 'Welcome — your choices' });
+  });
+
+  it('T-WT-21 an empty name fails C1, and its Fix puts the cursor in the header\'s name field', async () => {
+    await renderPage();
+    await openScreen();
+    await typeName('');
+    expect(nameField().getAttribute('aria-invalid')).toBe('true');
+    await goToStep('Review & publish');
+    const nameCheck = [...document.querySelectorAll('[data-check-state="fail"]')].find((row) => row.textContent.includes('The screen has an English name'));
+    const fix = nameCheck.querySelector('button');
+    await click(fix);
+    expect(document.activeElement).toBe(nameField());
+  });
+
+  it('T-LAUNCH-20 Branding: the launcher shows bottom right by default; hiding or moving it is saved with the branding', async () => {
+    await renderPage();
+    await openScreen();
+    await goToStep('Branding');
+    expect(launcherBox().getAttribute('aria-checked')).toBe('true');
+    expect(corner('bottom-right').getAttribute('aria-checked')).toBe('true');
+
+    await click(corner('bottom-left'));
+    await click(button('Save draft'));
+    expect(consentApi.patchScreen.mock.calls.at(-1)[1].branding).toEqual({
+      accent_hex: '#e05a00', logo_url: null, launcher: { show: true, position: 'bottom-left' }
+    });
+
+    await click(launcherBox());
+    await click(button('Save draft'));
+    expect(consentApi.patchScreen.mock.calls.at(-1)[1].branding.launcher).toEqual({ show: false, position: 'bottom-left' });
+  });
+
+  it('T-LAUNCH-21 the preview\'s "Launcher" state shows the round button in its corner, as the page looks once people have answered', async () => {
+    savedScreens[0].branding.launcher = { show: true, position: 'bottom-left' };
+    await renderPage();
+    await openScreen();
+    await click(stateTab('Launcher'));
+    const launcher = document.querySelector('[data-device-frame] [data-dpdp-launcher]');
+    expect(launcher).not.toBeNull();
+    expect(launcher.getAttribute('data-position')).toBe('bottom-left');
+    expect(launcher.shadowRoot.querySelector('button').getAttribute('aria-label')).toBe('Manage preferences');
+    // No consent screen is open in that state.
+    expect(document.querySelector('[data-sdk-preview]')).toBeNull();
+
+    act(() => root.unmount());
+    savedScreens[0].branding.launcher = { show: false, position: 'bottom-right' };
+    root = createRoot(container);
+    await renderPage();
+    await openScreen();
+    await click(stateTab('Launcher'));
+    expect(document.querySelector('[data-device-frame] [data-dpdp-launcher]')).toBeNull();
+    expect(text()).toContain('The launcher is off for this screen');
   });
 });
 
@@ -1412,7 +1470,7 @@ describe('Consent screens list — two lines, with the SDK ids', () => {
   }
 
   it('T-UI-10 name and EN/…, the state; the application and its counts; each widget type named beside its screen id', async () => {
-    savedScreens = [grouped('srv-1', 'SCR-001', 'modal'), grouped('srv-2', 'SCR-002', 'form'), grouped('srv-3', 'SCR-003', 'prefcenter')];
+    savedScreens = [grouped('srv-1', 'SCR-001', 'banner'), grouped('srv-2', 'SCR-002', 'prefcenter')];
     await renderPage();
     const row = rows()[0];
     expect(row.textContent).toContain('Sign Up');
@@ -1423,7 +1481,7 @@ describe('Consent screens list — two lines, with the SDK ids', () => {
     expect(row.querySelector('[data-row-counts]').textContent).toBe('2 purposes · 3 PII');
     // Each type in words next to its id — no tooltip needed.
     const chips = [...row.querySelectorAll('[data-row-type]')];
-    expect(chips.map((chip) => chip.textContent)).toEqual(['ModalSCR-001', 'FormSCR-002', 'Pref. centerSCR-003']);
+    expect(chips.map((chip) => chip.textContent)).toEqual(['BannerSCR-001', 'Pref. centerSCR-002']);
     expect(chips.every((chip) => !chip.title)).toBe(true);
     expect(row.title).toBe('');
     // The ids are shown in the list only, not again in the editor's heading.
@@ -1434,7 +1492,7 @@ describe('Consent screens list — two lines, with the SDK ids', () => {
   });
 
   it('T-UI-12 the version is in the state pill, on the right: "Published v2"; a draft has none', async () => {
-    savedScreens = [{ ...grouped('srv-1', 'SCR-001', 'modal'), group_id: null, status: 'published', version: 2 }];
+    savedScreens = [{ ...grouped('srv-1', 'SCR-001', 'banner'), group_id: null, status: 'published', version: 2 }];
     await renderPage();
     const pill = rows()[0].querySelector('[data-row-state]');
     expect(pill.textContent).toBe('Publishedv2');
@@ -1444,7 +1502,7 @@ describe('Consent screens list — two lines, with the SDK ids', () => {
 
     act(() => root.unmount());
     root = createRoot(container);
-    savedScreens = [{ ...grouped('srv-1', 'SCR-001', 'modal'), group_id: null, status: 'draft', version: 0 }];
+    savedScreens = [{ ...grouped('srv-1', 'SCR-001', 'banner'), group_id: null, status: 'draft', version: 0 }];
     await renderPage();
     expect(rows()[0].querySelector('[data-row-state]').textContent).toBe('Draft');
   });
@@ -1452,15 +1510,11 @@ describe('Consent screens list — two lines, with the SDK ids', () => {
   it('T-UI-11 a new screen: its types, "not saved", no ids yet', async () => {
     await renderPage();
     await newScreen();
-    // A new screen starts with one type (spec §5); tick the other two.
-    for (const label of ['Embedded form', 'Preference center']) {
-      // eslint-disable-next-line no-await-in-loop
-      await click(document.querySelector(`[data-testid="widget-types-select"] [data-value="${label}"]`));
-    }
+    // Every new screen is the banner and its preference centre (2026-12-22).
     await backToList();
     const row = rows().find((r) => r.textContent.includes('Untitled consent screen'));
     const chips = [...row.querySelectorAll('[data-row-type]')];
-    expect(chips.map((chip) => chip.textContent)).toEqual(['Modal', 'Form', 'Pref. center']);
+    expect(chips.map((chip) => chip.textContent)).toEqual(['Banner', 'Pref. center']);
     expect(chips.every((chip) => chip.dataset.rowId === '')).toBe(true);
     expect(row.textContent).toContain('not saved');
   });
@@ -1504,7 +1558,9 @@ describe('Consent manager — saving keeps what the server holds (D-07)', () => 
     await renderPage();
     await openScreen();
     await click(button('Save draft'));
-    expect(consentApi.patchScreen.mock.calls[0][1].branding).toEqual({ accent_hex: '#e05a00', logo_url: 'https://cdn.example.in/logo.svg' });
+    expect(consentApi.patchScreen.mock.calls[0][1].branding).toEqual({
+      accent_hex: '#e05a00', logo_url: 'https://cdn.example.in/logo.svg', launcher: { show: true, position: 'bottom-right' }
+    });
 
     await backToList();
     await newScreen();
@@ -1589,17 +1645,16 @@ describe('Consent manager — preview language and application switch', () => {
 describe('Consent manager — new screens, archive and unsaved changes', () => {
   const menuItem = (label) => [...document.querySelectorAll('[role="menuitem"]')].find((item) => item.textContent.includes(label));
 
-  it('a starting point fills in only the name, widget type and languages', async () => {
+  it('a starting point fills in only the name and languages; it is saved as the banner and its preference centre', async () => {
     await renderPage();
     await click(button('New consent screen'));
-    await click(menuItem('Preference centre'));
-    expect(document.querySelector('[data-field="screen-name"] input').value).toBe('Preference centre');
-    expect(document.querySelector('[data-testid="widget-types-select"]').dataset.value).toBe('Preference center');
+    await click(menuItem('Marketing opt-in'));
+    expect(document.querySelector('[data-field="screen-name"] input').value).toBe('Marketing opt-in');
     await goToStep('Purposes & data');
     expect(document.querySelectorAll('[aria-label^="Remove "]')).toHaveLength(0);
     await click(button('Save draft'));
     const body = consentApi.createScreen.mock.calls[0][0];
-    expect(body.widget_types).toEqual(['prefcenter']);
+    expect(body.widget_types).toEqual(['banner', 'prefcenter']);
     expect(body.languages).toMatchObject({ en: true, hi: true });
     expect(body.purpose_blocks.en).toEqual([]);
   });
@@ -1614,7 +1669,7 @@ describe('Consent manager — new screens, archive and unsaved changes', () => {
     const body = consentApi.createScreen.mock.calls[0][0];
     expect(body.name).toEqual([{ en: 'Sign Up (copy)' }]);
     expect(body.purpose_blocks.en.map((block) => block.purpose_key)).toEqual(['kyc_verification', 'profile_management']);
-    expect(body.widget_types).toEqual(['modal']);
+    expect(body.widget_types).toEqual(['banner', 'prefcenter']);
   });
 
   it('Archive asks first, then sends the same request as /screens', async () => {

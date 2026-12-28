@@ -68,5 +68,5 @@ export const PAGE_TEXT = {
   ropaCrumb: 'S.8 · S.10 · Rule 13 — built from the lineage graph',
   rcaCrumb: 'Breach & violation analysis on the lineage graph',
   consentCrumb: 'Design & publish consent screens · S.6 affirmative action · S.5(1) notice link',
-  consentIntro: 'Design capture widgets — modal, embedded form or preference center — with purpose-level toggles, branding and language variants, then publish to the consuming application. Data-item menus are resolved from each activity\'s RoPA record.'
+  consentIntro: 'Design capture widgets — a consent banner and its preference center, opened by the launcher — with purpose-level toggles, branding and language variants, then publish to the consuming application. Data-item menus are resolved from each activity\'s RoPA record.'
 };

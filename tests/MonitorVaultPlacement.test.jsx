@@ -10,7 +10,7 @@
 // real source (DSARs, opt-in rate, screen drop-off) read "Not measured yet",
 // and active consents / withdrawals come from the vault's own summary.
 //
-// T-VAULT-81, T-VAULT-82, T-MONITOR-01, T-MONITOR-02.
+// T-VAULT-81, T-VAULT-82, T-VAULT-111, T-MONITOR-01, T-MONITOR-02.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
@@ -137,5 +137,15 @@ describe('Monitor page — where the vault sits', () => {
       container.remove();
     }
     root = null;
+  });
+
+  it('T-VAULT-111 the vault card links to the full Consent vault page', async () => {
+    uiData = MONITOR;
+    await render();
+
+    const vaultPanel = container.querySelector('#consent-vault');
+    const link = [...vaultPanel.querySelectorAll('a')].find((anchor) => anchor.textContent.includes('Open vault'));
+    expect(link).toBeTruthy();
+    expect(link.getAttribute('href')).toBe('/vault');
   });
 });

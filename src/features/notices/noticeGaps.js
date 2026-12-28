@@ -48,7 +48,8 @@ export function purposesWithoutNotice({ graph, purposes = [], notices = [] }) {
   for (const purpose of purposes) {
     // A retired purpose needs no notice (2026-11-27: the catalogue sync retires
     // purposes whose activity left the analysis graph).
-    if (purpose.status === 'retired') continue;
+    // Nor does a legitimate use (S.7): it asks for no consent.
+    if (purpose.status === 'retired' || purpose.lawful_basis === 'legitimate_use') continue;
     if (hasNotice([purpose.key])) continue;
     const sameAsGraph = rows.some((row) => row.matchKeys.some((key) => sameKey(key, purpose.key)));
     if (sameAsGraph) continue;

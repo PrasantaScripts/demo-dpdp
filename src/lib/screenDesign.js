@@ -56,11 +56,9 @@ export const STYLE_TOKENS = Object.freeze({
   radius_chip: '999px',
   font: '"Plus Jakarta Sans", "IBM Plex Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif',
   font_size: '13px',
-  width: '380px',               // the card's maximum width (preference centre: +50px)
-  placement: 'center'           // center | bottom | inline
+  width: '380px'                // the card's maximum width (preference centre: +50px)
 });
 
-export const PLACEMENTS = Object.freeze(['center', 'bottom', 'inline']);
 export const ITEM_LABEL_STYLES = Object.freeze(['raw', 'spaced']);
 
 // The words the widget shows, per language (widgetWords.js). A language
@@ -94,7 +92,6 @@ function cleanStyles(styles) {
   for (const [token, fallback] of Object.entries(STYLE_TOKENS)) {
     const value = styles[token];
     if (typeof value !== 'string' || value.trim() === '' || value.length > 120) continue;
-    if (token === 'placement' && !PLACEMENTS.includes(value)) continue;
     // A token becomes a CSS value, so it may not close the declaration and
     // start something else.
     if (/[;{}<>]/.test(value)) continue;

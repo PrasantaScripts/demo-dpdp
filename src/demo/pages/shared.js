@@ -102,7 +102,8 @@ export function purposesWithoutNotice(applicationId) {
   for (const notice of noticesOf(applicationId)) keysWithNotice.add(normalizePurposeKey(notice.purpose_key));
   const missing = [];
   for (const purpose of purposesOf(applicationId)) {
-    if (purpose.status === 'retired') continue;
+    // A legitimate use asks for no consent, so it needs no consent notice.
+    if (purpose.status === 'retired' || purpose.lawful_basis === 'legitimate_use') continue;
     if (!keysWithNotice.has(normalizePurposeKey(purpose.key))) missing.push(purpose);
   }
   return missing;

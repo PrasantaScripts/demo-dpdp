@@ -89,7 +89,7 @@ function DateFacet({ column, rows, otherMatches, value, onChange, now }) {
       <RadioGroup
         aria-label={label}
         className="gap-0"
-        // A custom range from the timeline matches none of the choices.
+        // A custom range from Add filter matches none of the choices.
         value={isCustomRange ? '' : value?.preset || ANY_TIME}
         onValueChange={(choiceId) => onChange(choiceId === ANY_TIME ? null : { preset: choiceId })}
       >
@@ -103,7 +103,7 @@ function DateFacet({ column, rows, otherMatches, value, onChange, now }) {
         ))}
       </RadioGroup>
       {isCustomRange && (
-        <p className="px-2 py-1 text-xs text-muted-foreground">Range set from the timeline</p>
+        <p className="px-2 py-1 text-xs text-muted-foreground">Custom range set in Add filter</p>
       )}
       {rows.every((record) => !record.detectedOn) && (
         <p className="px-2 py-1 text-xs text-muted-foreground">No detection dates in this run.</p>

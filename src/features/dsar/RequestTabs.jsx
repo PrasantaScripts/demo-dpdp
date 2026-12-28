@@ -27,10 +27,33 @@ function WorkflowSteps({ steps, currentStep }) {
   return <StepRail steps={railSteps} currentId={String(currentStep)} orientation="horizontal" />;
 }
 
+/** The person's own words, with an English version when they wrote in another language. */
+function RequestMessage({ row }) {
+  const { message, message_en: messageInEnglish, transcription, note } = row.request;
+  const hasText = Boolean(message || messageInEnglish);
+  // A transcription or a note further down already says what was asked.
+  if (!hasText && (transcription || note)) return null;
+  return (
+    <section>
+      <SectionLabel>What they asked for</SectionLabel>
+      {message && (
+        <p lang={row.languageCode} className="whitespace-pre-line text-pretty text-base text-foreground">{decodeDisplayText(message)}</p>
+      )}
+      {messageInEnglish && (
+        <p lang="en" className={message ? 'mt-2 text-pretty text-sm text-muted-foreground' : 'text-pretty text-base text-foreground'}>
+          <span className="font-medium">In English: </span>{decodeDisplayText(messageInEnglish)}
+        </p>
+      )}
+      {!hasText && <p className="text-sm text-muted-foreground">No description was recorded with this request.</p>}
+    </section>
+  );
+}
+
 export function RequestTab({ row, steps }) {
   const { request } = row;
   return (
     <div className="flex flex-col gap-6">
+      <RequestMessage row={row} />
       <section>
         <SectionLabel>Progress</SectionLabel>
         <WorkflowSteps steps={steps} currentStep={request.step || 0} />

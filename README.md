@@ -45,7 +45,8 @@ All the data is in `src/demo/data/`, one file per subject. Each file starts with
 | `findings.js` | What the latest scan found: each one is a Monitor violation and a Root cause incident, with its lineage trace and fix |
 | `analysis.js` | The check register, the DPIA, and the run history behind "things are improving" |
 | `notices.js` | Privacy notices in English, Hindi and Bengali |
-| `consentScreens.js` | Consent screens, with their Hindi and Bengali texts |
+| `consentScreens.js` | Consent screens, with their Hindi and Bengali texts. Each entry makes a pair: the banner and its preference centre |
+| `policies.js` | Privacy policy, terms, cookie policy and uses without consent, per application. The texts are written by `src/demo/policyWriter.js` |
 | `consentRecords.js` | The people in the consent vault and every decision they made |
 | `requests.js` | DSAR requests and their draft replies |
 | `settings.js` | Roles, API keys, webhooks, the audit log, retention and AI usage records |
@@ -76,6 +77,10 @@ Files changed compared with `web/`:
 | `src/app/router.jsx` | Hash router |
 | `src/features/auth/LoginPage.jsx` | Login filled in |
 | `src/components/layout/Sidebar.jsx` | One "Demo · sample data" line |
+| `src/features/notices/policies/DocumentCard.jsx` | "View published text" opens a dialog, because there is no server for the public page |
+| `src/features/notices/noticeGaps.js`, `noticeRows.js` | A use without consent is not listed as missing a notice |
+| `src/features/rca/RcaPage.jsx`, `IncidentLineageTab.jsx` | No "Detections per day" chart; "Open larger" above the graph |
+| `src/features/dsar/RequestTabs.jsx` | "What they asked for" on each request |
 | `index.html` | robots `noindex` |
 | `vite.config.js` | Single file, no source maps |
 | `package.json` | Exact versions, the single-file plugin, Playwright |

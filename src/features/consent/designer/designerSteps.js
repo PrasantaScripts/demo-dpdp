@@ -1,8 +1,10 @@
-// The designer's five steps (docs/SCREEN_SPECS.md §5) and how complete each
+// The designer's four steps (docs/SCREEN_SPECS.md §5) and how complete each
 // one is, worked out from the screen and the checks (lib/screenLint.js).
+// The Basics step went on 2026-12-22 (owner) with the widget type picker:
+// every new screen is the banner and its preference centre, and the name is
+// edited in the designer's header.
 
 export const STEPS = [
-  { id: 'basics', label: 'Basics' },
   { id: 'purposes', label: 'Purposes & data' },
   { id: 'notice', label: 'Notice & languages' },
   { id: 'branding', label: 'Branding' },
@@ -12,10 +14,8 @@ export const STEPS = [
 export const STEP_IDS = STEPS.map((step) => step.id);
 
 // Which step fixes a failing check. Checks with no step here are set by the
-// screen template or elsewhere (see FIX_OUTSIDE).
+// screen template or elsewhere (see FIX_OUTSIDE and FIX_IN_HEADER).
 const STEP_OF_CHECK = {
-  C1: 'basics',
-  C16: 'basics',
   C3: 'purposes',
   C4: 'purposes',
   C6: 'purposes',
@@ -24,6 +24,8 @@ const STEP_OF_CHECK = {
   C10: 'purposes',
   C11: 'purposes',
   C17: 'purposes',
+  // A legitimate use asked for consent (2026-12-22): remove it here.
+  C18: 'purposes',
   C2: 'notice',
   C7: 'notice'
 };
@@ -31,6 +33,11 @@ const STEP_OF_CHECK = {
 // Checks fixed on another page.
 export const FIX_OUTSIDE = {
   C15: { href: '/settings/organization', label: 'Open Settings → Organization' }
+};
+
+// Checks fixed in the designer's header: the field to put the cursor in.
+export const FIX_IN_HEADER = {
+  C1: 'consent-screen-name'
 };
 
 export function stepOfCheck(checkId) {
@@ -53,10 +60,8 @@ export function stepStates({ screen, checks, languagesLeft, nothingToPublish }) 
   const purposeCount = screen?.purposes?.length || 0;
   const states = {};
 
-  states.basics = failing(checks, ['C1']) ? 'error' : 'done';
-
   if (purposeCount === 0) states.purposes = 'todo';
-  else if (failing(checks, ['C3', 'C4', 'C6', 'C8', 'C9', 'C10', 'C11'])) states.purposes = 'error';
+  else if (failing(checks, ['C3', 'C4', 'C6', 'C8', 'C9', 'C10', 'C11', 'C18'])) states.purposes = 'error';
   else states.purposes = 'done';
 
   if (purposeCount === 0) states.notice = 'todo';
@@ -78,7 +83,6 @@ export function stepDescriptions({ screen, checks, languagesTotal, languagesDone
   let passing = 0;
   for (const check of checks) if (check.pass) passing += 1;
   return {
-    basics: screen?.widgets ? `${screen.widgets.length} widget type${screen.widgets.length === 1 ? '' : 's'}` : screen?.widget,
     purposes: purposeCount === 0 ? 'None yet' : `${purposeCount} purpose${purposeCount === 1 ? '' : 's'}`,
     notice: languagesTotal === 0 ? 'English only' : `${languagesDone} of ${languagesTotal} translated`,
     branding: screen?.accent_hex || '',

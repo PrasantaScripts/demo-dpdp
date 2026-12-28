@@ -42,7 +42,7 @@ export const PRINCIPALS = [
       ['account_signup', 'accepted', 400, 'SCR-001', 1, 'web', 'en'],
       ['order_delivery', 'accepted', 64, 'SCR-002', 1, 'web', 'en'],
       ['payments', 'accepted', 64, 'SCR-002', 1, 'web', 'en'],
-      ['payments', 'withdrawn', 36, 'SCR-002', 1, 'web', 'en']
+      ['payments', 'withdrawn', 36, 'SCR-007', 1, 'web', 'en']
     ]
   },
   {
@@ -65,7 +65,7 @@ export const PRINCIPALS = [
     events: [
       ['account_signup', 'accepted', 21, 'SCR-001', 2, 'web', 'bn'],
       ['order_delivery', 'accepted', 21, 'SCR-002', 1, 'web', 'bn'],
-      ['order_delivery', 'withdrawn', 6, 'SCR-002', 1, 'web', 'bn']
+      ['order_delivery', 'withdrawn', 6, 'SCR-007', 1, 'web', 'bn']
     ]
   },
   {
@@ -96,7 +96,7 @@ export const PRINCIPALS = [
     id: 'principal-arjun', application_id: APP_REWARDS, name: 'Arjun Nair', external_user_id: 'member-3301', masked_email: 'ar•••@example.com',
     events: [
       ['loyalty_points', 'accepted', 120, 'SCR-004', 1, 'app', 'en'],
-      ['loyalty_points', 'withdrawn', 52, 'SCR-004', 1, 'app', 'en']
+      ['loyalty_points', 'withdrawn', 52, null, null, 'admin', 'en']
     ]
   },
   {

@@ -13,10 +13,17 @@ function addPlaceholder({ purposes, candidates, withNotice }) {
   return 'Choose purposes to add…';
 }
 
+// "Payroll is a legitimate use", "Payroll and Security are legitimate uses".
+function legitimateUsesSentence(uses) {
+  const names = uses.map((use) => decodeDisplayText(use.title));
+  if (names.length === 1) return `${names[0]} is a legitimate use`;
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} are legitimate uses`;
+}
+
 /** Step 2: the purposes the screen asks consent for, and their data items. */
 export function PurposesStep({ designer }) {
   const {
-    screen, purposes, candidates, withNotice, withoutNotice, addKeys, setAddChoices,
+    screen, purposes, candidates, withNotice, withoutNotice, legitimateUses = [], addKeys, setAddChoices,
     addPurposes, removePurpose, toggleItem, addItem
   } = designer;
   // Each card's purpose record, found by key once instead of a scan per card.
@@ -75,6 +82,14 @@ export function PurposesStep({ designer }) {
           <p className="text-sm text-muted-foreground">
             {`${withoutNotice.length} purpose${withoutNotice.length === 1 ? ' needs' : 's need'} a published notice first. `}
             <Link to="/notices" className="text-primary underline decoration-1 underline-offset-4 hover:decoration-2">Open Notice design</Link>
+          </p>
+        )}
+        {/* Legitimate uses (S.7) need no consent, so they are never a switch (lint C18). */}
+        {legitimateUses.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            {`${legitimateUsesSentence(legitimateUses)} under Section 7, so ${legitimateUses.length === 1 ? 'it is' : 'they are'} not asked for on a consent screen. The screens list ${legitimateUses.length === 1 ? 'it' : 'them'} under “Uses without consent” once that list is published in `}
+            <Link to="/notices/policies" className="text-primary underline decoration-1 underline-offset-4 hover:decoration-2">Policies &amp; legal</Link>
+            .
           </p>
         )}
       </StepSection>

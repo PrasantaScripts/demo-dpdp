@@ -13,6 +13,7 @@ import { ORGANIZATION, APPLICATIONS, USERS, userName } from './data/company.js';
 import { PURPOSES } from './data/purposes.js';
 import { NOTICES } from './data/notices.js';
 import { CONSENT_SCREENS } from './data/consentScreens.js';
+import { POLICIES } from './data/policies.js';
 import { PRINCIPALS } from './data/consentRecords.js';
 import { REQUESTS, ANSWER_WINDOW_DAYS } from './data/requests.js';
 import { VENDORS } from './data/vendors.js';
@@ -20,8 +21,11 @@ import { ACTIVITIES } from './data/ropa.js';
 import { FINDINGS } from './data/findings.js';
 import {
   CUSTOM_ROLES, API_KEYS, WEBHOOK_ENDPOINTS, WEBHOOK_DELIVERIES, AUDIT_ENTRIES,
-  RETENTION_VIOLATIONS, AI_GENERATIONS, TRANSLATION_USES
+  RETENTION_VIOLATIONS, AI_GENERATIONS, TRANSLATION_USES, AI_RATES
 } from './data/settings.js';
+import { POLICY_TITLES } from '@/lib/policies.js';
+import { fillBlanks, policyTitle, writePolicyBody } from './policyWriter.js';
+import { legitimateUsesIn, policyFacts } from './policyFacts.js';
 
 function copy(value) {
   return JSON.parse(JSON.stringify(value));
@@ -121,6 +125,20 @@ function screenApproval(approval) {
   };
 }
 
+// A purpose asks for consent unless its data says otherwise.
+function purposeRecord(spec) {
+  return { lawful_basis: 'consent', legitimate_use_clause: null, legitimate_use_note: '', ...copy(spec) };
+}
+
+/** A screen's two records: the consent banner and its preference centre, joined as a group. */
+function screenPair(spec, notices, purposes) {
+  const group = `group-${spec.id}`;
+  return [
+    { ...screenRecord({ ...spec, widget_type: 'banner' }, notices, purposes), group_id: group },
+    { ...screenRecord({ ...spec, id: `${spec.id}-prefcentre`, display_id: spec.prefcentre_id, widget_type: 'prefcenter' }, notices, purposes), group_id: group }
+  ];
+}
+
 function screenRecord(spec, notices, purposes) {
   const purposeBlocks = {};
   for (const language of spec.languages) purposeBlocks[language] = [];
@@ -161,7 +179,7 @@ function screenRecord(spec, notices, purposes) {
   }
 
   const design = normalizeDesign(null);
-  const branding = { accent_hex: spec.accent_hex, logo_url: null };
+  const branding = { accent_hex: spec.accent_hex, logo_url: null, launcher: { show: spec.launcher !== false, position: 'bottom-right' } };
   const versions = [];
   if (spec.version > 0) {
     const publishedAt = daysAgo(spec.published);
@@ -201,6 +219,37 @@ function screenRecord(spec, notices, purposes) {
   };
 }
 
+// --- Policy documents --------------------------------------------------------
+
+function policyRecord(applicationId, kind, database) {
+  const spec = POLICIES.find((candidate) => candidate.application_id === applicationId && candidate.kind === kind) || {};
+  const document = {
+    kind, application_id: applicationId, enabled: Boolean(spec.enabled), source: 'text', url: null,
+    title_by_language: { en: POLICY_TITLES[kind] }, body_by_language: { en: '' }, languages: ['en'],
+    cookie_rows: copy(spec.cookie_rows || []), generated: null,
+    version: spec.version || 0, has_unpublished_changes: false, published: null,
+    updated_on: daysAgo(spec.published ?? 3)
+  };
+  if (spec.enabled && kind !== 'legitimate_uses') {
+    const facts = policyFacts(document, database);
+    document.languages = [...spec.languages];
+    for (const language of spec.languages) {
+      document.title_by_language[language] = policyTitle(kind, language);
+      document.body_by_language[language] = fillBlanks(writePolicyBody(kind, facts, language), spec.blanks);
+    }
+    document.generated = { by: 'ai', model: AI_RATES.model, generated_at: document.updated_on, original: writePolicyBody(kind, facts, 'en') };
+  }
+  if (document.version > 0) {
+    document.published = {
+      version: document.version, published_at: document.updated_on, published_by_name: userName(spec.published_by),
+      enabled: document.enabled, source: 'text', url: null,
+      title_by_language: copy(document.title_by_language), body_by_language: copy(document.body_by_language),
+      uses: kind === 'legitimate_uses' ? legitimateUsesIn(database.purposes, applicationId) : []
+    };
+  }
+  return document;
+}
+
 // --- Consent vault ---------------------------------------------------------
 
 function principalRecord(spec) {
@@ -232,6 +281,8 @@ function requestRecord(spec) {
     channel_label: spec.channel_label,
     audio_key: spec.audio ? 'demo-placeholder-audio' : null,
     transcription: spec.transcription,
+    message: spec.message || null,
+    message_en: spec.message_en || null,
     note: spec.note,
     purposes: [...spec.purposes],
     received_on: daysAgo(spec.received, 9, 30),
@@ -328,16 +379,16 @@ function deliveryRecord(spec) {
 // ---------------------------------------------------------------------------
 
 export function createDatabase() {
-  const purposes = copy(PURPOSES);
+  const purposes = PURPOSES.map(purposeRecord);
   const notices = NOTICES.map(noticeRecord);
-  return {
+  const database = {
     organization: copy(ORGANIZATION),
     applications: copy(APPLICATIONS),
     users: copy(USERS),
     customRoles: copy(CUSTOM_ROLES),
     purposes,
     notices,
-    screens: CONSENT_SCREENS.map((spec) => screenRecord(spec, notices, purposes)),
+    screens: CONSENT_SCREENS.flatMap((spec) => screenPair(spec, notices, purposes)),
     principals: PRINCIPALS.map(principalRecord),
     requests: REQUESTS.map(requestRecord),
     vendors: VENDORS.map(vendorRecord),
@@ -352,8 +403,13 @@ export function createDatabase() {
     aiGenerations: copy(AI_GENERATIONS),
     translationUses: copy(TRANSLATION_USES),
     // Numbers for the next record of each kind created during the demo.
-    nextNumber: { dsar: 142, vendor: 11, notice: 10, screen: 6, record: 1 }
+    nextNumber: { dsar: 142, vendor: 11, notice: 10, screen: 11, record: 1 }
   };
+  database.policies = [];
+  for (const application of database.applications) {
+    for (const kind of Object.keys(POLICY_TITLES)) database.policies.push(policyRecord(application.id, kind, database));
+  }
+  return database;
 }
 
 // The one database the mocked API works on.

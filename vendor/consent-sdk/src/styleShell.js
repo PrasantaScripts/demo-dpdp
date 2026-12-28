@@ -43,11 +43,16 @@ export const SHELL_CSS = `
   display: flex; flex-direction: column; min-height: 0;
   container-type: inline-size;
 }
-.prefcenter .stack { max-width: calc(var(--width, 400px) + 80px); }
+/* The preference centre (2026-12-22): a wider panel, like the CMPs people
+   know, so each purpose reads on one line with its switch beside it. */
+.prefcenter .stack, .expanded .stack { max-width: calc(var(--width, 400px) + 240px); }
 .card {
   position: relative; display: flex; flex-direction: column; min-height: 0; max-height: 100%;
   background: var(--surface, #fff); color: var(--text, #1f1d1a);
   border-radius: var(--radius-card, 16px);
+  /* Clips the body's scrollbar to the rounded corners: on a short window
+     the footer scrolls with the body, so the bar reaches the bottom corner. */
+  overflow: hidden;
   box-shadow: 0 1px 2px rgba(24, 22, 19, 0.08), 0 24px 56px -12px rgba(24, 22, 19, 0.34);
   outline: none;
   animation: dpdp-rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -63,7 +68,13 @@ export const SHELL_CSS = `
 
 /* The header: who is asking, then what. */
 .head { position: relative; padding: 20px 22px 14px; flex: none; }
-.prefcenter .head { padding-inline-end: 60px; }
+.prefcenter .head { padding-inline-end: 60px; border-bottom: 1px solid var(--line, #e2e0da); }
+/* Its header has a divider of its own, so the list needs no top line, and the
+   purposes get a little more room as they scroll under the header. */
+.expanded .head { border-bottom: 1px solid var(--line, #e2e0da); }
+.prefcenter .list, .expanded .list { border-top: 0; }
+.prefcenter .body, .expanded .body { padding-top: 6px; }
+.prefcenter .purpose, .expanded .purpose { padding: 16px 0; }
 /* Brand left, languages right; when they do not fit on one line the
    languages go up to their own line and the brand stays above the title. */
 .head-top { display: flex; flex-wrap: wrap-reverse; align-items: center; gap: 10px 12px; margin-bottom: 14px; }

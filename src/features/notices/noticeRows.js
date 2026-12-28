@@ -346,6 +346,8 @@ export function buildWorklist({ graph, notices, purposes, appName }) {
   }
   const dbGapRows = [];
   for (const purpose of purposes) {
+    // A legitimate use (S.7) asks for no consent, so it needs no notice.
+    if (purpose.lawful_basis === 'legitimate_use') continue;
     const normalKey = normalizePurposeKey(purpose.key);
     if (keysWithNotice.has(normalKey) || keysOfGraphGaps.has(normalKey)) continue;
     dbGapRows.push(databaseGapRow(purpose, appName));

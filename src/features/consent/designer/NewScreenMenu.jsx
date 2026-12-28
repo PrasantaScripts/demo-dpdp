@@ -26,7 +26,7 @@ export function NewScreenMenu({ screens, onCreate, onDuplicate }) {
         <DropdownMenuLabel>Start from</DropdownMenuLabel>
         {STARTING_POINTS.map((point) => (
           <DropdownMenuItem key={point.id} className="items-start px-2"
-            onSelect={() => onCreate({ name: point.name, widgets: point.widgets, languages: point.languages })}>
+            onSelect={() => onCreate({ name: point.name, languages: point.languages })}>
             <LayoutTemplate aria-hidden="true" className="mt-0.5" />
             <span className="flex min-w-0 flex-col">
               <span className="text-sm text-foreground">{point.title}</span>

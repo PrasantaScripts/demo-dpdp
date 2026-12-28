@@ -20,6 +20,7 @@ import { NoticeDetail } from './NoticeDetail.jsx';
 import { NoticePreviewSheet } from './NoticePreviewSheet.jsx';
 import { NoticeEditorSheet } from './NoticeEditorSheet.jsx';
 import { NoNoticesYet } from './NoNoticesYet.jsx';
+import { NoticeDesignTabs } from './NoticeDesignTabs.jsx';
 import { useNoticesData } from './useNoticesData.js';
 import { useNoticeWorkflow } from './useNoticeWorkflow.js';
 import { CRUMB, INTRO, WORKLIST_VIEWS, buildWorklist, previewText } from './noticeRows.js';
@@ -143,7 +144,10 @@ export function NoticesPage() {
           </>
         )}
       >
-        <p className="max-w-[900px] text-sm text-muted-foreground">{graph?.intro || INTRO}</p>
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <NoticeDesignTabs />
+          <p className="max-w-[900px] text-sm text-muted-foreground">{graph?.intro || INTRO}</p>
+        </div>
       </PageHeader>
 
       {/* Only when there is something to say; "you pick the languages next" is said in the chooser (R-13). */}

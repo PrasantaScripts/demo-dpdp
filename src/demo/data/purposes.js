@@ -3,6 +3,9 @@
 //
 // pii_types must be codes from fixtures/pii.js (the PII catalogue).
 // retention_text is quoted word for word by the notices (design check N9).
+// lawful_basis is consent unless a purpose says 'legitimate_use': those need no
+// consent (Section 7), so they have no notice or switch and are listed under
+// "Uses without consent".
 import { APP_STORE, APP_REWARDS, APP_SELLER } from './company.js';
 
 export const PURPOSES = [
@@ -31,8 +34,8 @@ export const PURPOSES = [
     source: null
   },
   {
-    // Story 1: the festive campaign sends this data to a vendor without
-    // checking consent, and the purpose has no notice yet.
+    // Story 3: the festive campaign sends this data to a vendor with no
+    // contract, and the purpose has no notice yet.
     id: 'purpose-marketing', application_id: APP_STORE, key: 'festive_offers', title: 'Festive offers',
     pii_types: ['Name', 'PhoneNumber', 'EmailAddress', 'PurchaseHistory'],
     retention_text: 'until you withdraw consent',
@@ -55,6 +58,19 @@ export const PURPOSES = [
     ropa_activity: 'Answers your questions and complaints about orders',
     status: 'active', recipients: [{ name: 'Sahayak Helpdesk', processor_ids: ['proc-sahayak'], pii_types: ['Name', 'EmailAddress', 'SupportTickets'] }],
     source: null
+  },
+
+  {
+    id: 'purpose-tax', application_id: APP_STORE, key: 'tax_reporting', title: 'GST and tax reporting',
+    pii_types: ['Name', 'BillingAddress', 'TransactionHistory'],
+    retention_text: '8 years after the order', ropa_activity: null, status: 'active', recipients: [], source: null,
+    lawful_basis: 'legitimate_use', legitimate_use_clause: '7(d)', legitimate_use_note: 'Tax law requires us to report sales'
+  },
+  {
+    id: 'purpose-court', application_id: APP_STORE, key: 'court_orders', title: 'Court orders',
+    pii_types: ['Name', 'EmailAddress', 'PurchaseHistory'],
+    retention_text: 'until the case is closed', ropa_activity: null, status: 'active', recipients: [], source: null,
+    lawful_basis: 'legitimate_use', legitimate_use_clause: '7(e)', legitimate_use_note: 'We must follow orders and decrees of a court'
   },
 
   // --- Rewards -----------------------------------------------------------
@@ -82,6 +98,13 @@ export const PURPOSES = [
     source: null
   },
 
+  {
+    id: 'purpose-reward-tax', application_id: APP_REWARDS, key: 'reward_tax', title: 'Tax on high-value rewards',
+    pii_types: ['Name', 'PANNumber'],
+    retention_text: '8 years after the reward', ropa_activity: null, status: 'active', recipients: [], source: null,
+    lawful_basis: 'legitimate_use', legitimate_use_clause: '7(d)', legitimate_use_note: 'Tax law requires us to report high-value rewards'
+  },
+
   // --- Seller Hub --------------------------------------------------------
   {
     id: 'purpose-seller-kyc', application_id: APP_SELLER, key: 'seller_verification', title: 'Seller verification',
@@ -98,6 +121,12 @@ export const PURPOSES = [
     ropa_activity: 'Pays sellers for the orders they fulfil',
     status: 'active', recipients: [{ name: 'Kosh Payouts', processor_ids: ['proc-kosh'], pii_types: ['Name', 'BankAccountNumber', 'IFSCCode'] }],
     source: null
+  },
+  {
+    id: 'purpose-seller-tax', application_id: APP_SELLER, key: 'seller_tax_reporting', title: 'GST and TDS reporting',
+    pii_types: ['Name', 'PANNumber', 'GSTIN'],
+    retention_text: '8 years after the payout', ropa_activity: null, status: 'active', recipients: [], source: null,
+    lawful_basis: 'legitimate_use', legitimate_use_clause: '7(d)', legitimate_use_note: 'Tax law requires us to report payouts to sellers'
   }
 ];
 

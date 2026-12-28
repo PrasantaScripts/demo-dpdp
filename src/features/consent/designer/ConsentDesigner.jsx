@@ -3,12 +3,12 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '../../../components/primitives/button.jsx';
 import { StatusBadge } from '../../../components/display/StatusBadge.jsx';
 import { StepRail } from '../../../components/flows/StepRail.jsx';
+import { Input } from '../../../components/primitives/input.jsx';
 import { ScreenLayout, PageHeader } from '../../../components/layout/PageHeader.jsx';
 import { statusLabel } from './screenModel.js';
 import { STEPS, stepDescriptions, stepStates } from './designerSteps.js';
 import { DesignerPreview } from './DesignerPreview.jsx';
 import { DesignerActionBar } from './DesignerActionBar.jsx';
-import { BasicsStep } from './steps/BasicsStep.jsx';
 import { PurposesStep } from './steps/PurposesStep.jsx';
 import { NoticeLanguagesStep } from './steps/NoticeLanguagesStep.jsx';
 import { BrandingStep } from './steps/BrandingStep.jsx';
@@ -23,11 +23,30 @@ function headingStatus(screen) {
 }
 
 function StepBody({ step, designer, pageData, onStepChange }) {
-  if (step === 'purposes') return <PurposesStep designer={designer} />;
   if (step === 'notice') return <NoticeLanguagesStep designer={designer} />;
   if (step === 'branding') return <BrandingStep designer={designer} brandAccents={designer.brandAccents.length ? designer.brandAccents : pageData.brand_accents} />;
   if (step === 'review') return <ReviewStep designer={designer} onStepChange={onStepChange} />;
-  return <BasicsStep designer={designer} />;
+  return <PurposesStep designer={designer} />;
+}
+
+// The screen's name, in the header on every step (2026-12-22: it was the
+// Basics step's). It is the heading people see on the widget; check C1
+// needs one, and its Fix on Review puts the cursor here.
+function ScreenNameField({ screen, appName, editScreen }) {
+  const missing = !String(screen.name || '').trim();
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-2" data-field="screen-name">
+      <label htmlFor="consent-screen-name" className="shrink-0 text-xs font-medium text-muted-foreground">Screen name</label>
+      <Input id="consent-screen-name" value={screen.name} title={screen.name}
+        aria-invalid={missing || undefined}
+        aria-describedby={missing ? 'consent-screen-name-help' : undefined}
+        placeholder="Name the screen"
+        className="h-8 min-w-[12rem] max-w-[22rem] flex-1 text-base font-semibold"
+        onChange={(event) => editScreen({ name: event.target.value })} />
+      {missing && <span id="consent-screen-name-help" className="shrink-0 text-xs text-critical">A name is required (check C1).</span>}
+      {appName && <span className="hidden min-w-0 truncate text-xs text-muted-foreground lg:inline" title="Change it with the application switcher in the sidebar.">{appName}</span>}
+    </div>
+  );
 }
 
 /**
@@ -61,7 +80,7 @@ export function ConsentDesigner({ designer, pageData, step, onStepChange, onBack
             Screens
           </Button>
           <span aria-hidden="true" className="h-5 w-px bg-border" />
-          <h2 className="min-w-0 truncate text-lg font-semibold text-foreground" title={screen.name}>{screen.name}</h2>
+          <ScreenNameField screen={screen} appName={designer.appName} editScreen={designer.editScreen} />
           <StatusBadge status={screen.status} label={headingStatus(screen)} />
           <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground" data-testid="screen-updated">
             {screen.server_id ? `updated ${formatExact(screen.updated) || screen.updated}` : 'not saved yet'}

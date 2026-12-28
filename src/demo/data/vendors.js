@@ -30,21 +30,21 @@ function allClauses(value) {
 export const VENDORS = [
   // --- Store -------------------------------------------------------------
   {
-    // Story 3: active in every campaign, no contract at all.
+    // Story 3: gets every sign-up (story 1) and every campaign, no contract at all.
     code: 'VND-001', record_id: 'vendor-sandesa', source: 'analysis', analysis_ref: 'proc-sandesa',
-    application_id: APP_STORE, name: 'Sandesa Reach', category: 'SMS & WhatsApp marketing',
+    application_id: APP_STORE, name: 'Sandesa Reach', category: 'CRM & campaigns',
     country: 'India', cross_border: false, contract_status: 'missing', signed_on: null, expires_on: null,
     owner: 'Growth marketing', pii: ['Name', 'PhoneNumber', 'EmailAddress', 'PurchaseHistory'],
     checklist: allClauses(false),
-    headline: 'No processing contract on file. Receives customer data for every festive campaign.',
-    warning: 'Receives personal data today with no signed contract. Pause the campaign feed or sign a Data Processing Agreement first.'
+    headline: 'No processing contract on file. Receives every new sign-up and every campaign audience.',
+    warning: 'Receives personal data today with no signed contract. It is also tied to V-2026-014 (share before consent). Pause the feed or sign a Data Processing Agreement first.'
   },
   {
     code: 'VND-002', record_id: 'vendor-gatishil', source: 'analysis', analysis_ref: 'proc-gatishil',
     application_id: APP_STORE, name: 'Gatishil Couriers', category: 'Delivery & logistics',
     country: 'India', cross_border: false, contract_status: 'active', signed_on: -320, expires_on: 410,
     owner: 'Operations', pii: ['Name', 'ShippingAddress', 'PhoneNumber'],
-    checklist: allClauses(true), headline: '', warning: null
+    checklist: allClauses(true), headline: 'Contract in place. The nightly order export to this courier is not encrypted (INC-2026-002).', warning: null
   },
   {
     code: 'VND-003', record_id: 'vendor-tijori', source: 'analysis', analysis_ref: 'proc-tijori',

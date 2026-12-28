@@ -4,8 +4,7 @@
 // (SdkPreview.jsx, 2026-11-12).
 import { itemLabels } from '../../lib/piiWords.js';
 import { previewCss } from './SdkPreview.jsx';
-
-const WIDGET_TYPES = { 'Consent modal': 'modal', 'Embedded form': 'form', 'Preference center': 'prefcenter', 'Consent banner': 'banner' };
+import { WIDGET_API, launcherOf } from './designer/screenModel.js';
 
 /**
  * @param {object} input
@@ -58,11 +57,11 @@ export function sdkPreviewScreen({ screen, design, accentHex, logoUrl = null, la
   return {
     display_id: screen.id,
     name: names,
-    widget_type: WIDGET_TYPES[screen.widget] || 'modal',
+    widget_type: WIDGET_API[screen.widget] || 'banner',
     languages: { en: true, [language]: true },
     languages_available: [language],
     item_labels: Object.keys(labels).length ? { [language]: labels } : {},
-    branding: { accent_hex: accentHex || '#e05a00', logo_url: logoUrl || null },
+    branding: { accent_hex: accentHex || '#e05a00', logo_url: logoUrl || null, launcher: launcherOf({ launcher: screen.launcher }) },
     design: { ...design, css: `${design.css || ''}\n${previewCss(device)}` },
     purpose_blocks: purposeBlocks
   };

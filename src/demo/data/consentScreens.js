@@ -2,6 +2,10 @@
 // a purpose (data/purposes.js) and its published notice (data/notices.js).
 // Translated blocks are written out for Hindi and Bengali.
 //
+// Every screen is a pair, as in the app: a consent banner (display_id) and its
+// preference centre (prefcentre_id), with the same content. `launcher: false`
+// hides the round button that opens the preference centre.
+//
 //   updated / published  days ago
 import { APP_STORE, APP_REWARDS, APP_SELLER } from './company.js';
 
@@ -9,9 +13,9 @@ export const BRAND_ACCENTS = ['#0f766e', '#b45309', '#4756b8', '#b8496b'];
 
 export const CONSENT_SCREENS = [
   {
-    id: 'screen-signup', display_id: 'SCR-001', application_id: APP_STORE,
+    id: 'screen-signup', display_id: 'SCR-001', prefcentre_id: 'SCR-006', application_id: APP_STORE,
     name: { en: 'Sign-up consent', hi: 'साइन-अप सहमति', bn: 'সাইন-আপ সম্মতি' },
-    widget_type: 'modal', accent_hex: '#0f766e',
+    accent_hex: '#0f766e',
     languages: ['en', 'hi', 'bn'],
     blocks: [
       {
@@ -25,9 +29,9 @@ export const CONSENT_SCREENS = [
     approval: { status: 'approved', requested_by: 'user-rohan', approved_by: 'user-aparna', requested_days_ago: 96, approved_days_ago: 95, self_approved: false }
   },
   {
-    id: 'screen-prefcentre', display_id: 'SCR-002', application_id: APP_STORE,
-    name: { en: 'Preference centre', hi: 'प्राथमिकता केंद्र', bn: 'পছন্দ কেন্দ্র' },
-    widget_type: 'prefcenter', accent_hex: '#0f766e',
+    id: 'screen-checkout', display_id: 'SCR-002', prefcentre_id: 'SCR-007', application_id: APP_STORE,
+    name: { en: 'Checkout consent', hi: 'चेकआउट सहमति', bn: 'চেকআউট সম্মতি' },
+    accent_hex: '#0f766e',
     languages: ['en', 'hi', 'bn'],
     blocks: [
       {
@@ -47,11 +51,11 @@ export const CONSENT_SCREENS = [
     approval: { status: 'approved', requested_by: 'user-rohan', approved_by: 'user-meera', requested_days_ago: 69, approved_days_ago: 68, self_approved: false }
   },
   {
-    // Story 1: consent for the festive campaign is still not collected. The
+    // Story 3: consent for the festive campaign is still not collected. The
     // screen cannot be published: its purpose has no published notice (C7).
-    id: 'screen-festive', display_id: 'SCR-003', application_id: APP_STORE,
+    id: 'screen-festive', display_id: 'SCR-003', prefcentre_id: 'SCR-008', application_id: APP_STORE,
     name: { en: 'Festive offers opt-in' },
-    widget_type: 'form', accent_hex: '#b45309',
+    accent_hex: '#b45309',
     languages: ['en'],
     blocks: [
       {
@@ -63,9 +67,10 @@ export const CONSENT_SCREENS = [
     approval: { status: 'none', requested_by: null, approved_by: null, requested_days_ago: null, approved_days_ago: null, self_approved: false }
   },
   {
-    id: 'screen-rewards', display_id: 'SCR-004', application_id: APP_REWARDS,
+    id: 'screen-rewards', display_id: 'SCR-004', prefcentre_id: 'SCR-009', application_id: APP_REWARDS,
     name: { en: 'Rewards sign-up', hi: 'रिवॉर्ड्स साइन-अप' },
-    widget_type: 'modal', accent_hex: '#b45309',
+    // V-2026-028: the launcher is off, so members cannot withdraw in the app.
+    launcher: false, accent_hex: '#b45309',
     languages: ['en', 'hi'],
     blocks: [
       {
@@ -78,9 +83,9 @@ export const CONSENT_SCREENS = [
     approval: { status: 'approved', requested_by: 'user-farhan', approved_by: 'user-aparna', requested_days_ago: 136, approved_days_ago: 135, self_approved: false }
   },
   {
-    id: 'screen-seller', display_id: 'SCR-005', application_id: APP_SELLER,
+    id: 'screen-seller', display_id: 'SCR-005', prefcentre_id: 'SCR-010', application_id: APP_SELLER,
     name: { en: 'Seller onboarding consent' },
-    widget_type: 'form', accent_hex: '#4756b8',
+    accent_hex: '#4756b8',
     languages: ['en'],
     blocks: [
       {
