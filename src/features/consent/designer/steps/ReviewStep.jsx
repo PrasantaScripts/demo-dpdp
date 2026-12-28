@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Checklist } from '../../../../components/display/ChecklistRow.jsx';
 import { PublishSteps } from '../../PublishSteps.jsx';
-import { FIX_OUTSIDE, stepOfCheck } from '../designerSteps.js';
+import { FIX_IN_HEADER, FIX_OUTSIDE, stepOfCheck } from '../designerSteps.js';
 import { membersOf } from '../screenModel.js';
 import { StepIntro, StepSection } from './StepSection.jsx';
 import { versionChanges } from './versionChanges.js';
@@ -54,8 +54,10 @@ export function ReviewStep({ designer, onStepChange }) {
   const items = checks.map((check) => {
     const fixStep = stepOfCheck(check.id);
     const outside = FIX_OUTSIDE[check.id];
+    const headerField = FIX_IN_HEADER[check.id];
     let onFix;
     if (!check.pass && fixStep) onFix = () => onStepChange(fixStep);
+    else if (!check.pass && headerField) onFix = () => document.getElementById(headerField)?.focus();
     else if (!check.pass && outside) onFix = () => navigate(outside.href);
     return {
       id: check.id,

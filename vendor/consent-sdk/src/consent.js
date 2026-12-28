@@ -9,9 +9,22 @@ import { VERSION } from './version.js';
 // Screens on the page, by key, so the same one never opens twice.
 const openWidgets = new Map();
 
+// Told whether any screen is open, each time that changes: the launcher
+// steps aside while one is (index.js).
+let openCountListener = null;
+
+export function onOpenWidgetsChange(listener) {
+  openCountListener = listener;
+}
+
+function openWidgetsChanged() {
+  if (openCountListener) openCountListener(openWidgets.size);
+}
+
 export function closeAllWidgets() {
   for (const widget of [...openWidgets.values()]) widget.close();
   openWidgets.clear();
+  openWidgetsChanged();
 }
 
 function newIdempotencyKey() {
@@ -128,10 +141,9 @@ function makeSender({ config, session, screen, isCurrent, onStale }) {
  * @param {string} options.key          so the same screen never opens twice
  * @param {Function} options.isCurrent  false once the user logs out
  * @param {Function} options.reload     re-fetch and re-open, after VERSION_STALE
- * @param {Element|string} [options.container]  where a `form` screen goes
  * @param {string} [options.language]
  */
-export function openScreen({ config, session, screen, mode, key, isCurrent, reload, loadLanguage, container, language }) {
+export function openScreen({ config, session, screen, mode, key, isCurrent, reload, loadLanguage, language, policies = [], legitimateUses = [], loadPolicy }) {
   if (openWidgets.has(key)) return openWidgets.get(key).done;
 
   let finish;
@@ -162,7 +174,9 @@ export function openScreen({ config, session, screen, mode, key, isCurrent, relo
     accepted: acceptedMap(session.consent),
     // Read only for each purpose's status line in the preference centre.
     currentConsent: session.consent,
-    container,
+    policies,
+    legitimateUses,
+    loadPolicy,
     send: async (action, purposes, shownLanguage) => {
       const result = await send(action, purposes, shownLanguage);
       if (result.ok) savedSomething = true;
@@ -170,11 +184,13 @@ export function openScreen({ config, session, screen, mode, key, isCurrent, relo
     },
     onClose: () => {
       openWidgets.delete(key);
+      openWidgetsChanged();
       if (replaced) return;
       finish(savedSomething && isCurrent() ? session.consent.map((e) => ({ ...e })) : null);
     }
   });
 
   openWidgets.set(key, { close: handle.close, done });
+  openWidgetsChanged();
   return done;
 }

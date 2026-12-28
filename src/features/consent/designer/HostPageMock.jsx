@@ -3,8 +3,7 @@ import { cn } from '@/lib/utils';
 
 // A customer's page behind the widget, drawn from blocks, so the preview reads
 // as "your app" rather than a widget floating in a void. It is decoration:
-// every part is hidden from screen readers except the slot where an embedded
-// form sits, which holds the real widget.
+// every part is hidden from screen readers. The widget is drawn over it.
 
 function Bar({ className }) {
   return <div aria-hidden="true" className={cn('h-2 bg-border', className)} />;
@@ -44,37 +43,14 @@ function PageBody({ wide }) {
   );
 }
 
-// A sign-up form with the embedded consent form inside it, as it would sit.
-function SignupForm({ slot, wide }) {
-  const field = (label) => (
-    <div aria-hidden="true" className="flex flex-col gap-1">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="h-9 border border-input bg-card" />
-    </div>
-  );
-  return (
-    <div className={cn('grid gap-6 p-4', wide && 'grid-cols-[1fr_400px] p-6')}>
-      {wide && <PageBody wide={false} />}
-      <div className="flex flex-col gap-3 border border-border bg-card p-4">
-        <span aria-hidden="true" className="text-base font-semibold text-foreground">Create your account</span>
-        {field('Full name')}
-        {field('Email')}
-        <div data-host-slot="">{slot}</div>
-        <span aria-hidden="true" className="flex h-10 items-center justify-center bg-foreground text-sm font-medium text-background">Continue</span>
-      </div>
-    </div>
-  );
-}
-
 /**
- * @param {'page'|'form'} layout   'form' places `slot` inside a sign-up form
- * @param {boolean} wide           a desktop-width stage (the large preview)
+ * @param {boolean} wide  a desktop-width stage (the large preview)
  */
-export function HostPageMock({ appName, layout, slot = null, wide = false }) {
+export function HostPageMock({ appName, wide = false }) {
   return (
     <div className="min-h-full bg-background">
       <NavBar appName={appName} wide={wide} />
-      {layout === 'form' ? <SignupForm slot={slot} wide={wide} /> : <PageBody wide={wide} />}
+      <PageBody wide={wide} />
     </div>
   );
 }

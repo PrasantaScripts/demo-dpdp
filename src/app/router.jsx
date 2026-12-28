@@ -14,6 +14,8 @@ const DsarPage = lazy(() => import('../features/dsar/DsarPage.jsx').then((module
 const ConsentManagerPage = lazy(() => import('../features/consent/ConsentManagerPage.jsx').then((module) => ({ default: module.ConsentManagerPage })));
 const ScreensPage = lazy(() => import('../features/screens/ScreensPage.jsx').then((module) => ({ default: module.ScreensPage })));
 const NoticesPage = lazy(() => import('../features/notices/NoticesPage.jsx').then((module) => ({ default: module.NoticesPage })));
+const PoliciesPage = lazy(() => import('../features/notices/policies/PoliciesPage.jsx').then((module) => ({ default: module.PoliciesPage })));
+const VaultPage = lazy(() => import('../features/vault/VaultPage.jsx').then((module) => ({ default: module.VaultPage })));
 const VendorsPage = lazy(() => import('../features/vendors/VendorsPage.jsx').then((module) => ({ default: module.VendorsPage })));
 const RopaPage = lazy(() => import('../features/ropa/RopaPage.jsx').then((module) => ({ default: module.RopaPage })));
 const ClausesPage = lazy(() => import('../features/clauses/ClausesPage.jsx').then((module) => ({ default: module.ClausesPage })));
@@ -65,6 +67,8 @@ export const router = createHashRouter([{
           { path: '/consent', element: <FeatureGate module="consent"><ConsentManagerPage /></FeatureGate> },
           { path: '/screens', element: <FeatureGate module="consent"><ScreensPage /></FeatureGate> },
           { path: '/notices', element: <FeatureGate module="notices"><NoticesPage /></FeatureGate> },
+          { path: '/notices/policies', element: <FeatureGate module="notices"><PoliciesPage /></FeatureGate> },
+          { path: '/vault', element: <FeatureGate module="vault"><VaultPage /></FeatureGate> },
           { path: '/vendors', element: <FeatureGate module="vendors"><VendorsPage /></FeatureGate> },
           { path: '/ropa', element: <FeatureGate module="ropa"><RopaPage /></FeatureGate> },
           { path: '/clauses', element: <FeatureGate module="clauses"><ClausesPage /></FeatureGate> },

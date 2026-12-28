@@ -12,7 +12,8 @@ import * as noticesApi from '../../api/notices.api.js';
 import * as appsApi from '../../api/applications.api.js';
 import { widgetLabel } from './screensColumns.jsx';
 
-const WIDGETS = ['modal', 'form', 'prefcenter', 'banner'];
+// The two widget types since 2026-12-22 (owner).
+const WIDGETS = ['banner', 'prefcenter'];
 
 // Swatches are just presets — the field itself accepts any hex
 // (consent_screen_flow.md §3.1, branding.accent_hex).
@@ -40,7 +41,7 @@ export function ScreenCreateDialog({ open, onClose, onCreated }) {
   // Lint rule 7 requires a published one before the screen can be published.
   const [noticeByPurpose, setNoticeByPurpose] = useState({});
   const [form, setForm] = useState({
-    application_id: '', name: '', widget_type: 'modal', accent_hex: '#e05a00',
+    application_id: '', name: '', widget_type: 'banner', accent_hex: '#e05a00',
     languages: { en: true, hi: false, bn: false },
     blocks: []
   });

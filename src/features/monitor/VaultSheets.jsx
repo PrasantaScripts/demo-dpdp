@@ -12,8 +12,26 @@ import { formatNumber } from '@/lib/formatNumber.js';
 import { scriptLang } from './displayText.js';
 import { HistoryTable, RecordsTable, personLabel } from './VaultTables.jsx';
 
-/** Whoever the vault search found. Results show the current state per purpose. */
-export function SearchResultsSheet({ matches, query, onClose }) {
+/** A match's name and ids. With `onOpen` the name is a button that opens the person. */
+function MatchName({ match, onOpen }) {
+  const name = <span className="text-sm font-medium text-foreground" lang={scriptLang(match.name)}>{personLabel(match)}</span>;
+  if (!onOpen) return name;
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(match)}
+      className="state-layer -mx-1 self-start px-1 text-left underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {name}
+    </button>
+  );
+}
+
+/**
+ * Whoever the vault search found. Results show the current state per purpose.
+ * `onOpenPerson` (Consent vault page) makes each name open that person's history.
+ */
+export function SearchResultsSheet({ matches, query, onClose, onOpenPerson }) {
   return (
     <Sheet open={matches !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
       <SheetContent aria-describedby={undefined}>
@@ -25,7 +43,7 @@ export function SearchResultsSheet({ matches, query, onClose }) {
           <ul>
             {(matches || []).map((match) => (
               <li key={match.id} className="flex flex-col gap-1 border-b border-border py-3 first:pt-0">
-                <span className="text-sm font-medium text-foreground" lang={scriptLang(match.name)}>{personLabel(match)}</span>
+                <MatchName match={match} onOpen={onOpenPerson} />
                 <span className="font-mono text-xs text-muted-foreground">{match.masked_email || '—'} · {match.external_user_id}</span>
                 <span className="flex flex-wrap gap-1">
                   {(match.purposes || []).map((purpose) => (

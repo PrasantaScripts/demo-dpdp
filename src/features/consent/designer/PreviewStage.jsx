@@ -56,17 +56,16 @@ function PhoneBar() {
 
 /**
  * The preview stage: a desktop window or a phone, the host page inside it,
- * and the widget over it (a centred screen or a dock) or inside its form
- * (an embedded form). The SDK draws its overlay `position: absolute`
+ * and the widget over it — the banner's bar, a centred screen, or the
+ * launcher in its corner. The SDK draws its overlay `position: absolute`
  * (PREVIEW_CSS), so it covers this stage and nothing else.
  *
  * @param {'desktop'|'mobile'} device
  * @param {'light'|'dark'} hostTheme
- * @param {'center'|'bottom'|'inline'} placement
  * @param {'pane'|'large'} size
- * @param {React.ReactNode} widget  the SdkPreview
+ * @param {React.ReactNode} widget  the SdkPreview, or the LauncherPreview
  */
-export function PreviewStage({ device, hostTheme, placement, appName, widget, size = 'pane' }) {
+export function PreviewStage({ device, hostTheme, appName, widget, size = 'pane' }) {
   const isPhone = device === 'mobile';
   const wide = size === 'large' && !isPhone;
   const height = isPhone || size === 'large' ? 640 : 560;
@@ -77,12 +76,11 @@ export function PreviewStage({ device, hostTheme, placement, appName, widget, si
       {isPhone ? <PhoneBar /> : <BrowserBar appName={appName} />}
       <div className="relative isolate overflow-hidden" style={{ height }}>
         <div className="h-full overflow-y-auto" data-scroll-region="preview-host">
-          <HostPageMock appName={appName} layout={placement === 'inline' ? 'form' : 'page'} wide={wide}
-            slot={placement === 'inline' ? widget : null} />
+          <HostPageMock appName={appName} wide={wide} />
         </div>
-        {/* A layer the size of the stage: the widget's overlay or dock is
-            positioned against it, and the preview box fills it. */}
-        {placement !== 'inline' && <div className="absolute inset-0 [&>[data-sdk-preview]]:h-full">{widget}</div>}
+        {/* A layer the size of the stage: the widget's overlay, bar or
+            launcher is positioned against it, and the preview box fills it. */}
+        <div className="absolute inset-0 [&>[data-sdk-preview]]:h-full">{widget}</div>
       </div>
     </div>
   );

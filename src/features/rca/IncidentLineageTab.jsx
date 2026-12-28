@@ -76,6 +76,28 @@ function LineageChooser({ choices, chosenId, onChoose }) {
   );
 }
 
+/** "Open larger": the same path in a dialog, left to right, up to 90vw wide and 80vh tall. */
+function OpenLargerDialog({ choice }) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm"><Maximize2 aria-hidden="true" />Open larger</Button>
+      </DialogTrigger>
+      <DialogContent aria-describedby={undefined} className="w-auto max-w-[90vw]">
+        <DialogTitle>{choice.mono ? `Lineage ${choice.label}` : 'Lineage trace'}</DialogTitle>
+        <LineageGraph
+          trace={choice.trace}
+          direction="horizontal"
+          sizeToContent
+          maxWidth="calc(90vw - 50px)"
+          maxHeight="calc(80vh - 96px)"
+          className="min-w-[min(560px,calc(90vw-50px))]"
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function LineageTab({ row }) {
   const { incident } = row;
   const choices = lineageChoices(incident);
@@ -89,35 +111,16 @@ export function LineageTab({ row }) {
 
   return (
     <>
-      <SectionTitle>Lineage trace — where it broke</SectionTitle>
+      {/* Above the graph: a tall graph would push the button off the screen. */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-balance text-base font-semibold text-foreground">Lineage trace — where it broke</h3>
+        {chosen && <OpenLargerDialog choice={chosen} />}
+      </div>
       {choices.length > 1 && <LineageChooser choices={choices} chosenId={chosen?.id} onChoose={setChosenId} />}
       {/* Keyed by the path so React Flow fits the new graph to view. In this
           narrow panel a long chain runs top to bottom at full size. */}
       <LineageGraph key={`${row.id}:${chosen?.id || 'none'}`} trace={chosen ? chosen.trace : []} />
-      {chosen && (
-        <>
-          <div className="mt-2 flex justify-end">
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button variant="ghost" size="sm"><Maximize2 aria-hidden="true" />Open larger</Button>
-              </DialogTrigger>
-              {/* Sized to the chain, left to right: up to 90vw wide and 80vh tall. */}
-              <DialogContent aria-describedby={undefined} className="w-auto max-w-[90vw]">
-                <DialogTitle>{chosen.mono ? `Lineage ${chosen.label}` : 'Lineage trace'}</DialogTitle>
-                <LineageGraph
-                  trace={chosen.trace}
-                  direction="horizontal"
-                  sizeToContent
-                  maxWidth="calc(90vw - 50px)"
-                  maxHeight="calc(80vh - 96px)"
-                  className="min-w-[min(560px,calc(90vw-50px))]"
-                />
-              </DialogContent>
-            </Dialog>
-          </div>
-          <LineageSteps trace={chosen.trace} />
-        </>
-      )}
+      {chosen && <LineageSteps trace={chosen.trace} />}
       {sinksWithoutLineage.length > 0 && (
         <section className="mt-6">
           <SectionTitle>Sinks with no lineage</SectionTitle>

@@ -25,7 +25,8 @@ export function buildShell(applicationId) {
   return {
     counts: {
       dsar: countBy(requests, (request) => !CLOSED_REQUESTS.includes(request.status)),
-      screens: countBy(screens, (screen) => SCREENS_NOT_LIVE.includes(screen.status)),
+      // A banner and its preference centre are one screen to the reader.
+      screens: countBy(screens, (screen) => screen.widget_type === 'banner' && SCREENS_NOT_LIVE.includes(screen.status)),
       notices: purposesWithoutNotice(applicationId).length,
       vendors: vendorCounts(vendorRowsOf(applicationId)).attention,
       rca: openFindingsOf(applicationId).length
@@ -128,6 +129,8 @@ function requestRow(request) {
     step: request.step || 0,
     transcription_label: request.transcription ? 'TRANSCRIPTION' : null,
     transcription: request.transcription || null,
+    message: request.message || null,
+    message_en: request.message_en || null,
     note: request.note || '',
     located: showLocated ? located : [],
     located_note: showLocated ? `${located.length} processing activities hold data in scope. Resolved from the live lineage graph.` : null,
@@ -317,7 +320,7 @@ export function buildConsentPage() {
     crumb: PAGE_TEXT.consentCrumb,
     intro: PAGE_TEXT.consentIntro,
     brand_accents: BRAND_ACCENTS,
-    widget_types: ['modal', 'form', 'prefcenter'],
+    widget_types: ['banner', 'prefcenter'],
     preview: { footer_rights: '', agree: '', not_now: '', note: '' },
     screens: []
   };

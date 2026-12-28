@@ -30,15 +30,16 @@ export function ConsentStateBadge({ decision, label }) {
 /**
  * One row per person and purpose, as it stands now. `showPurpose` adds the
  * Purpose column when a PII drill-down spans more than one purpose. A row
- * opens that person's history (click or Enter).
+ * opens that person's history (click or Enter). `ariaLabel` names the table
+ * where nothing visible does (the Consent vault page's detail panel).
  */
-export function RecordsTable({ rows, showPurpose, onOpen }) {
+export function RecordsTable({ rows, showPurpose, onOpen, ariaLabel }) {
   if (rows.length === 0) {
     return <p className="text-sm text-muted-foreground">Nobody yet.</p>;
   }
 
   return (
-    <table className="w-full text-sm">
+    <table className="w-full text-sm" aria-label={ariaLabel}>
       <thead>
         <tr className="border-b border-border">
           <th scope="col" className={HEAD_CLASS}>Principal</th>
@@ -62,7 +63,7 @@ export function RecordsTable({ rows, showPurpose, onOpen }) {
           >
             <td className={cn(CELL_CLASS, 'font-medium text-foreground')} lang={scriptLang(record.name)}>{personLabel(record)}</td>
             <td className={cn(CELL_CLASS, 'font-mono text-xs text-muted-foreground')}>{record.masked_email || '—'}</td>
-            <td className={cn(CELL_CLASS, 'font-mono text-xs tabular-nums')}>{day(record.occurred_at)}</td>
+            <td className={cn(CELL_CLASS, 'whitespace-nowrap font-mono text-xs tabular-nums')}>{day(record.occurred_at)}</td>
             {showPurpose && <td className={cn(CELL_CLASS, 'font-mono text-xs')}>{record.purpose_key}</td>}
             <td className={CELL_CLASS}>{record.channel || '—'}</td>
             <td className={CELL_CLASS}>
@@ -95,7 +96,7 @@ export function HistoryTable({ events }) {
       <tbody>
         {events.map((event, index) => (
           <tr key={`${event.occurred_at}-${event.purpose_key}-${index}`} className="border-b border-border">
-            <td className={cn(CELL_CLASS, 'font-mono text-xs tabular-nums')}>{day(event.occurred_at)}</td>
+            <td className={cn(CELL_CLASS, 'whitespace-nowrap font-mono text-xs tabular-nums')}>{day(event.occurred_at)}</td>
             <td className={cn(CELL_CLASS, 'font-mono text-xs')}>{event.purpose_key}</td>
             <td className={CELL_CLASS}>{event.channel || '—'}</td>
             <td className={cn(CELL_CLASS, 'font-mono text-xs')}>

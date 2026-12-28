@@ -15,7 +15,7 @@ The inventory behind the demo. It was worked out from the frontend code (`web/sr
 | Styles | Tailwind 3 with OKLCH design tokens (`src/styles/tokens.css`) and shadcn/ui primitives (Radix) |
 | Fonts | IBM Plex Sans, Plex Mono, Plex Sans Devanagari and Noto Sans Bengali, self-hosted through `@fontsource`. No font CDN |
 | Icons | lucide-react |
-| Charts and graphs | Lineage graph: `@xyflow/react`. Timeline, bars and tiles: plain DOM |
+| Charts and graphs | Lineage graph: `@xyflow/react`. Bars and tiles: plain DOM |
 | Sockets | None. The sidebar counts poll `GET /ui/shell` every 30 s |
 | Tracking or analytics | None found |
 | Outside the folder | `@dpdp/consent-sdk` (monorepo `sdk/js-sdk/src`), used for the consent preview and its colour maths. It is copied to `vendor/consent-sdk`, with `sdk/shared/languages.json` copied to `vendor/shared` |
@@ -76,14 +76,14 @@ The inventory behind the demo. It was worked out from the frontend code (`web/sr
 **Calls**
 - `GET /ui/dsar` (`pages/otherPages.js buildDsarPage`):
   `{ workflow_hint, window, steps[5], counts, requests[] }`
-- Each request is `{ id, record_id, allowed_transitions[], name, type, app, channel, received, status, due, tags[], lang, bucket, audio{title, lang, length, note}|null, step, transcription_label, transcription, note, located[{activity, stores, pii[], shared}], located_note, draft }`.
+- Each request is `{ id, record_id, allowed_transitions[], name, type, app, channel, received, status, due, tags[], lang, bucket, audio{title, lang, length, note}|null, step, transcription_label, transcription, message, message_en, note, located[{activity, stores, pii[], shared}], located_note, draft }`.
 
 **Views and table**
 - Views: Open, Overdue, Responded, All.
 - Search, filters, "Due this week", columns, saved views, density.
 
 **Detail panel** (a row, or `?sel=<code>`)
-- **Request** tab: step rail, audio player (the app's own player is always disabled: "Playback not available yet"), transcription, note.
+- **Request** tab: what the person asked for (with an English version for other languages), step rail, audio player (the app's own player is always disabled: "Playback not available yet"), transcription, note.
 - **Data located** tab.
 - **Response** tab: the draft and "Copy draft".
 
@@ -102,14 +102,16 @@ The inventory behind the demo. It was worked out from the frontend code (`web/sr
 - `GET /ui/consent` → `{ crumb, intro, brand_accents[] }` (the rest is not read).
 - `GET /purposes`, `GET /notices` (envelope), `GET /organization` (`grievance_contact`), `GET /consent-screens`.
 
-**Screen object**: `{ id, display_id, application_id, name[{en},{hi}…], widget_type, group_id, branding{accent_hex, logo_url}, design, languages{code:bool}, purpose_blocks{lang:[{purpose_key, title, activity, items, retention_text, notice_id, notice_version, default_on}]}, translations{lang:{status, …}}, status, approval{…}, version, versions[last], has_unpublished_changes, updated_on, item_count }` (`api/handlers/consentHandlers.js`).
+**Screen object**: `{ id, display_id, application_id, name[{en},{hi}…], widget_type, group_id, branding{accent_hex, logo_url, launcher{show, position}}, design, languages{code:bool}, purpose_blocks{lang:[{purpose_key, title, activity, items, retention_text, notice_id, notice_version, default_on}]}, translations{lang:{status, …}}, status, approval{…}, version, versions[last], has_unpublished_changes, updated_on, item_count }` (`api/handlers/consentHandlers.js`).
 
 **List view**
 - Screens table, row actions (Open, Duplicate, Archive), and the "New consent screen" menu (starting points, Duplicate, Blank).
 - First-run checklist and the archive dialog.
 
 **Designer** (`?screen=<id>&step=…`)
-- Steps: Basics, Purposes & data, Notice & languages, Branding, Review & publish.
+- Every screen is a pair joined by `group_id`: a consent banner and its preference centre. An edit or approval of one applies to both.
+- Steps: Purposes & data, Notice & languages, Branding (accent, logo, launcher, the documents linked), Review & publish. The name is edited in the header.
+- The preview also reads `GET /policies` for "More information" and "Uses without consent".
 - Live SDK preview with states, languages, device, theme, and "Open large preview".
 - The action bar:
   - Save draft: `POST` / `PATCH /consent-screens`.
@@ -151,6 +153,21 @@ The inventory behind the demo. It was worked out from the frontend code (`web/sr
 **Dialogs**
 - **New notice**: `GET /ai/status`, `POST /purposes`, `POST /notices`, and "Generate with AI" `POST /ai/notice-body` → `{ body, failing_checks[], attempts, model, cost }`.
 - **Generate notices (n)**: a language chooser, then `POST /notices/generate` → `{ notice, failing_checks, translation_failures, cost }`.
+
+## Policies & legal — `#/notices/policies`
+
+The second tab of Notice design. One set of documents per application (`api/handlers/policyHandlers.js`, `pages/policies.js`).
+
+- `GET /policies` → four documents, `kind` = privacy | terms | cookies | legitimate_uses: `{ kind, enabled, source, url, title_by_language, body_by_language, languages[], cookie_rows[], generated, blanks[], version, has_unpublished_changes, published, public_url, uses_now[]? }`.
+- `PUT /policies/:kind`, `POST /policies/:kind/generate`, `…/translate`, `…/restore-original`, `…/publish`.
+- "Generate a draft with AI" uses prepared text (`policyWriter.js`). Translate knows Hindi and Bengali for that text only, and says so for anything else.
+- "View published text" opens a dialog; the real app opens a public page on its server.
+- Uses without consent: `PATCH /purposes/:id` and `POST /purposes` with `lawful_basis`, `legitimate_use_clause`, `legitimate_use_note`. A purpose a screen asks for is refused (409).
+
+## Consent vault — `#/vault`
+
+- Reads `GET /consent/summary`, `/consent/purposes/:key/principals`, `/consent/pii/:code/principals` (`limit`, `offset`), `/consent/principals/search`, `…/:id/history`, and `…/:id/receipt` (text; marked as an unsigned demo receipt).
+- "Record a decision": `POST /consent/admin-event {principal_id, purpose_key, decision, note}`.
 
 ## Vendor desk — `#/vendors`
 
@@ -198,7 +215,7 @@ The inventory behind the demo. It was worked out from the frontend code (`web/sr
 - Each incident is `{ id, ref, application_id, triage{status, note, updated_at, updated_by_name}, violation_ref, title, severity, kind, app, status_line, detected, clauses[], principals, pii[], trace[], lineages[], code_paths[], analysis[{k, v, root?}], plan[{action, control, owner, status}] }`.
 
 **Page**
-- Detection timeline, facets (Show filters), group by clause / application / issue type, search and filters.
+- Facets (Show filters), group by clause / application / issue type, search and filters.
 
 **Detail panel**
 - **Overview** tab: summary, cause analysis, the triage card (`PUT /incidents/:ref/triage`), and evidence and attachments:

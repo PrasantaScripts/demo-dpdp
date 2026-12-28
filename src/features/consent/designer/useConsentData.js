@@ -9,6 +9,7 @@ import * as consentApi from '../../../api/consent.api.js';
 import * as noticesApi from '../../../api/notices.api.js';
 import * as appsApi from '../../../api/applications.api.js';
 import * as settingsApi from '../../../api/settings.api.js';
+import * as policiesApi from '../../../api/policies.api.js';
 import { normalizePurposeKey } from '../../../lib/purposeKey.js';
 import { screenFromServer } from './screenModel.js';
 
@@ -44,6 +45,9 @@ export function useConsentData(pageData) {
   // The DPO / Grievance Officer (Settings → Organization) — lint C15, S.6(3).
   const [grievance, setGrievance] = useState(null);
   const [noticeByPurpose, setNoticeByPurpose] = useState({});
+  // The application's policy documents (2026-12-22): Branding lists them and
+  // the preview draws them. null until they arrive, or when they cannot load.
+  const [policyDocuments, setPolicyDocuments] = useState(null);
 
   useEffect(() => {
     if (sharedAppsLoaded) return;
@@ -59,11 +63,13 @@ export function useConsentData(pageData) {
 
   const loadCatalogue = useCallback(async () => {
     if (!appId) return {};
-    const [ps, ns, org] = await Promise.all([
+    const [ps, ns, org, documents] = await Promise.all([
       consentApi.listPurposes({ application_id: appId }).catch(() => []),
       noticesApi.listNotices({ application_id: appId }).catch(() => ({ data: [] })),
-      settingsApi.getOrganization().catch(() => null)
+      settingsApi.getOrganization().catch(() => null),
+      policiesApi.listPolicies(appId).catch(() => null)
     ]);
+    setPolicyDocuments(documents);
     setPurposes(ps);
     setGrievance(org?.grievance_contact || null);
     const map = {};
@@ -131,6 +137,6 @@ export function useConsentData(pageData) {
     // Loaded: the application list is in, and this application's screens too.
     screens, setScreens, screensLoaded: appsLoaded && (!appId || screensLoadedFor === appId),
     selectedKey, setSelectedKey,
-    purposes, grievance, noticeByPurpose, brandAccents
+    purposes, grievance, noticeByPurpose, brandAccents, policyDocuments
   };
 }

@@ -30,6 +30,10 @@ export const archiveScreen = (id) => apiClient.post(`/consent-screens/${id}/arch
 export const consentSummary = (params) => apiClient.get('/consent/summary', { params }).then((r) => r.data.data);
 export const principalSearch = (q) => apiClient.get('/consent/principals/search', { params: { q } }).then((r) => r.data.data);
 export const principalHistory = (id) => apiClient.get(`/consent/principals/${id}/history`).then((r) => r.data.data);
+// The person's signed receipt, as the text a person reads (?format=text): the
+// Consent vault page saves it as a .txt file.
+export const principalReceiptText = (id) =>
+  apiClient.get(`/consent/principals/${id}/receipt`, { params: { format: 'text' }, responseType: 'text' }).then((r) => r.data);
 export const adminEvent = (body) => apiClient.post('/consent/admin-event', body).then((r) => r.data.data);
 // The two drill-downs: the people behind one purpose, and behind one PII type.
 export const purposePrincipals = (purposeKey, params) =>

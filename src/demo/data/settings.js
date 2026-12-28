@@ -57,10 +57,11 @@ export const AUDIT_ENTRIES = [
   { id: 'audit-02', days: 2, actor: null, action: 'analysis_run.activated', collection: 'analysis_runs', code: 'run-store-0612', before: null, after: { status: 'active' } },
   { id: 'audit-03', days: 2, actor: 'user-rohan', action: 'notice.approval_requested', collection: 'notices', code: 'NTC-004', before: { approval: 'none' }, after: { approval: 'pending' } },
   { id: 'audit-04', days: 6, actor: 'user-rohan', action: 'screen.translated', collection: 'consent_screens', code: 'SCR-003', before: null, after: { languages: ['en'] } },
-  { id: 'audit-05', days: 7, actor: 'user-aparna', action: 'incident.triaged', collection: 'incidents', code: 'INC-2026-041', before: { status: 'open' }, after: { status: 'acknowledged' } },
+  { id: 'audit-05', days: 7, actor: 'user-aparna', action: 'incident.triaged', collection: 'incidents', code: 'INC-2026-001', before: { status: 'open' }, after: { status: 'acknowledged' } },
   { id: 'audit-06', days: 12, actor: 'user-meera', action: 'incident.triaged', collection: 'incidents', code: 'INC-2026-038', before: { status: 'open' }, after: { status: 'acknowledged' } },
   { id: 'audit-07', days: 20, actor: 'user-deepak', action: 'dsar.created', collection: 'dsar_requests', code: 'DSAR-2026-141', before: null, after: { type: 'Access', source: 'in_app' } },
   { id: 'audit-08', days: 25, actor: 'user-aparna', action: 'dsar.status_changed', collection: 'dsar_requests', code: 'DSAR-2026-112', before: { status: 'in_progress' }, after: { status: 'responded' } },
+  { id: 'audit-15', days: 28, actor: 'user-aparna', action: 'policy.published', collection: 'policy_documents', code: 'cookies', before: { version: 0 }, after: { version: 1, enabled: true } },
   { id: 'audit-09', days: 31, actor: 'user-meera', action: 'api_key.created', collection: 'api_keys', code: 'demo_k7Qz', before: null, after: { name: 'Lineage scanner upload', type: 'ingest' } },
   { id: 'audit-10', days: 40, actor: 'user-aparna', action: 'notice.published', collection: 'notices', code: 'NTC-002', before: { version: 0 }, after: { version: 1 } },
   { id: 'audit-11', days: 45, actor: 'user-meera', action: 'user.invited', collection: 'users', code: 'sneha.ghosh@example.com', before: null, after: { role: 'Consent desk' } },
@@ -101,5 +102,6 @@ export const TRANSLATION_USES = [
   { id: 'use-02', days: 41, feature: 'notice_translation', kind: 'translation', user: 'user-rohan', application_id: APP_STORE, ref_code: 'NTC-002', languages: ['hi', 'bn'], requests: 2, characters: 1320 },
   { id: 'use-03', days: 40, feature: 'notice_audio', kind: 'speech', user: 'user-aparna', application_id: APP_STORE, ref_code: 'NTC-002', languages: ['en', 'hi', 'bn'], requests: 3, characters: 1980 },
   { id: 'use-04', days: 6, feature: 'screen_translation', kind: 'translation', user: 'user-rohan', application_id: APP_STORE, ref_code: 'SCR-002', languages: ['hi', 'bn'], requests: 2, characters: 640 },
+  { id: 'use-06', days: 28, feature: 'policy_translation', kind: 'translation', user: 'user-aparna', application_id: APP_STORE, ref_code: 'cookies', languages: ['hi', 'bn'], requests: 2, characters: 1900 },
   { id: 'use-05', days: 3, feature: 'notice_translation', kind: 'translation', user: 'user-rohan', application_id: APP_STORE, ref_code: 'NTC-004', languages: ['hi'], requests: 1, characters: 690 }
 ];

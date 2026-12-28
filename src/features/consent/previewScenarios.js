@@ -4,29 +4,31 @@
 // in the application. Nothing is saved: the preview's send() never calls the
 // server.
 
-const FIRST_VISIT = [
-  { id: 'first', label: 'First visit' },
-  { id: 'chosen', label: 'Purposes chosen' },
-  { id: 'failed', label: 'Save failed' }
-];
+// "Launcher" (2026-12-22): no consent screen open — the page as it looks once
+// the person has answered, with the round button that opens the preference
+// centre in its corner. The designer draws it, not the SDK preview.
+export const LAUNCHER_SCENARIO = 'launcher';
 
 const PREFERENCE_CENTRE = [
   { id: 'none', label: 'No answers yet' },
   { id: 'given', label: 'Consent given' },
-  { id: 'withdrawing', label: 'Withdrawing' }
+  { id: 'withdrawing', label: 'Withdrawing' },
+  { id: LAUNCHER_SCENARIO, label: 'Launcher' }
 ];
 
 const BANNER = [
   { id: 'bar', label: 'Banner' },
   { id: 'manage', label: 'Manage preferences' },
-  { id: 'failed', label: 'Save failed' }
+  { id: 'failed', label: 'Save failed' },
+  { id: LAUNCHER_SCENARIO, label: 'Launcher' }
 ];
 
-/** The states on offer for a widget drawn as `kind`: 'ask', 'prefcenter' or 'banner'. */
+/**
+ * The states on offer for a widget drawn as `kind`: 'prefcenter' or 'banner'
+ * (the two widget types since 2026-12-22).
+ */
 export function scenariosFor(kind) {
-  if (kind === 'prefcenter') return PREFERENCE_CENTRE;
-  if (kind === 'banner') return BANNER;
-  return FIRST_VISIT;
+  return kind === 'prefcenter' ? PREFERENCE_CENTRE : BANNER;
 }
 
 /** A state that exists for `mode`: the one asked for, else the first. */
@@ -69,15 +71,14 @@ export function scenarioSetup(scenario, screen, language) {
   function after(root) {
     // The banner: open the full view, or press Accept all on a save that fails.
     if (scenario === 'manage') root?.querySelector('[data-action="manage"]')?.click();
-    if (scenario === 'failed' && root?.querySelector('.banner-card')) {
-      root.querySelector('[data-action="accept-all"]')?.click();
+    if (scenario === 'failed') {
+      root?.querySelector('[data-action="accept-all"]')?.click();
       return;
     }
     const first = root?.querySelector('input[data-purpose]');
     if (!first) return;
-    if (scenario === 'chosen' || scenario === 'failed' || scenario === 'withdrawing') flip(first);
-    if (scenario === 'failed') root.querySelector('[data-action="submit"]')?.click();
     // Save after switching a given purpose off: the confirmation opens.
+    if (scenario === 'withdrawing') flip(first);
     if (scenario === 'withdrawing') root.querySelector('[data-action="save"]')?.click();
   }
   return { accepted, currentConsent, failSave, after };

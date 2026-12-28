@@ -3,11 +3,11 @@
 
 export const CONSENT = {
   crumb: 'Design & publish consent screens · S.6 affirmative action · S.5(1) notice link',
-  intro: "Design capture widgets — modal, embedded form or preference center — with purpose-level toggles, branding and language variants, then publish to the consuming application. Data-item menus are resolved from each activity's RoPA record.",
+  intro: "Design capture widgets — a consent banner and its preference center, opened by the launcher — with purpose-level toggles, branding and language variants, then publish to the consuming application. Data-item menus are resolved from each activity's RoPA record.",
   screens: [
     {
       id: 'SCR-001', name: 'Signup & profile consent', app: 'apnaMarket',
-      widget: 'Consent modal', langs: 'EN/HI', status: 'published · v3', tone: 'ok',
+      widget: 'Consent banner', langs: 'EN/HI', status: 'published · v3', tone: 'ok',
       purposes_line: '2 purposes · 6 items', updated: '2026-07-18',
       brand_accent: 0,
       languages: { en: false, hi: true, bn: false },
@@ -49,7 +49,7 @@ export const CONSENT = {
     },
     {
       id: 'SCR-002', name: 'Analytics consent form', app: 'apnaMarket',
-      widget: 'Embedded form', langs: 'EN', status: 'draft', tone: 'warn',
+      widget: 'Consent banner', langs: 'EN', status: 'draft', tone: 'warn',
       purposes_line: '1 purpose · 2 items', updated: '2026-07-16',
       brand_accent: 1,
       languages: { en: true, hi: false, bn: false },
@@ -117,7 +117,7 @@ export const CONSENT = {
       publish_note: 'Triggers & delivery are handled by the consent SDK after publish.'
     }
   ],
-  widget_types: ['Consent modal', 'Embedded form', 'Preference center'],
+  widget_types: ['Consent banner', 'Preference center'],
   brand_accents: ['#e05a00', '#2f6d80', '#c23c17', '#c07a10'],
   preview: {
     footer_rights: 'Withdraw anytime (as easily as given) · Grievance Officer · Complain to DPBI',

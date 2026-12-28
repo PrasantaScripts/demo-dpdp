@@ -45,9 +45,23 @@ afterEach(() => {
   resetDeploymentConfigForTests();
 });
 
-const MODULE_LABELS = ['Monitor', 'DSAR desk', 'Consent manager', 'Vendor desk', 'Notice design', 'RoPA register', 'Clause ↔ Control', 'Root cause'];
+const MODULE_LABELS = ['Monitor', 'DSAR desk', 'Consent manager', 'Consent vault', 'Vendor desk', 'Notice design', 'RoPA register', 'Clause ↔ Control', 'Root cause'];
 
 describe('Sidebar', () => {
+  it('T-VAULT-95 "Consent vault" has its own entry under Requests, right after Consent manager', async () => {
+    renderSidebar();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    const vault = within(nav).getByRole('link', { name: /^Consent vault/ });
+    expect(vault.getAttribute('href')).toBe('/vault');
+
+    const links = within(nav).getAllByRole('link').map((link) => link.getAttribute('href'));
+    expect(links.indexOf('/vault')).toBe(links.indexOf('/consent') + 1);
+
+    const { moduleForPath } = await import('../src/config/modules.js');
+    expect(moduleForPath('/vault').id).toBe('vault');
+    expect(moduleForPath('/vault').group).toBe('requests');
+  });
+
   it('TC-LOCK-03 with the default config every module is a working link, grouped', async () => {
     renderSidebar();
     const nav = screen.getByRole('navigation', { name: 'Main' });

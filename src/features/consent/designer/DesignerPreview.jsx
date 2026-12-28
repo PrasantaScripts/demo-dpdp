@@ -2,21 +2,14 @@ import React, { useDeferredValue, useMemo, useState } from 'react';
 import { normalizeDesign } from '../../../lib/screenDesign.js';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../../components/primitives/dialog.jsx';
 import { normalizePurposeKey } from '../../../lib/purposeKey.js';
+import { previewPolicyOptions } from '../../../lib/policies.js';
 import { SdkPreview } from '../SdkPreview.jsx';
 import { sdkPreviewScreen } from '../sdkPreviewScreen.js';
-import { scenarioFor, scenariosFor } from '../previewScenarios.js';
+import { LAUNCHER_SCENARIO, scenarioFor, scenariosFor } from '../previewScenarios.js';
 import { translationState } from './screenModel.js';
 import { PreviewStage } from './PreviewStage.jsx';
 import { PreviewToolbar } from './PreviewToolbar.jsx';
-
-// Where the widget sits: an embedded form inside the page, the preference
-// centre centred, a banner as its bar, a modal where its design says.
-function placementOf(widgetKind, design) {
-  if (widgetKind === 'form') return 'inline';
-  if (widgetKind === 'prefcenter') return 'center';
-  if (widgetKind === 'banner') return 'banner';
-  return design?.styles?.placement === 'bottom' ? 'bottom' : 'center';
-}
+import { LauncherPreview } from './LauncherPreview.jsx';
 
 const CAPTIONS = {
   first: 'Toggles start off: nobody is opted in until they choose.',
@@ -26,7 +19,8 @@ const CAPTIONS = {
   given: 'Each purpose shows what the person holds now, with the date.',
   withdrawing: 'Saving a purpose switched off asks to confirm the withdrawal before anything is sent.',
   bar: 'A bar at the bottom: Reject all and Accept all weigh the same; Manage preferences opens every purpose.',
-  manage: 'Manage preferences opens this screen in full, every switch off; Esc goes back to the bar.'
+  manage: 'Manage preferences opens this screen in full, every switch off; Esc goes back to the bar.',
+  launcher: 'Once people have answered, this round button stays in the corner of every page and opens the preference centre.'
 };
 
 /**
@@ -43,14 +37,16 @@ export function DesignerPreview({ designer }) {
   const [expanded, setExpanded] = useState(false);
   const {
     screen, screenTypes, shownWidget, setPreviewWidget, widgetKind, chosenLanguages,
-    previewLanguage, setPreviewLang, design, appName, grievance, noticeByPurpose
+    previewLanguage, setPreviewLang, appName, grievance, noticeByPurpose, policyDocuments
   } = designer;
+  // "More information" and "Uses without consent", as the application has them now.
+  const documentOptions = useMemo(() => previewPolicyOptions(policyDocuments), [policyDocuments]);
 
   const mode = widgetKind === 'prefcenter' ? 'prefcenter' : 'ask';
-  // A banner has its own states: the bar, and Manage preferences open.
-  const kind = widgetKind === 'banner' ? 'banner' : mode;
+  // The banner's states (the bar, Manage preferences open) or the
+  // preference centre's; both end with the launcher.
+  const kind = widgetKind === 'prefcenter' ? 'prefcenter' : 'banner';
   const scenario = scenarioFor(kind, wantedScenario);
-  const placement = placementOf(widgetKind, design);
   const notTranslated = previewLanguage !== 'en' && translationState(screen, previewLanguage) === 'none';
 
   const preview = {
@@ -76,16 +72,22 @@ export function DesignerPreview({ designer }) {
     noticeFor: (key) => noticeByPurpose[normalizePurposeKey(key)] || null,
     device
   }), [deferredScreen, shownWidget, previewLanguage, noticeByPurpose, device]);
+  // The launcher's name: the widget's own "Manage preferences", in the previewed language.
+  const strings = sdkScreen.design?.strings || {};
+  const launcherLabel = strings[previewLanguage]?.manage || strings.en?.manage || 'Manage preferences';
 
   // The stage at one size; the widget is drawn for the frame it sits in.
   function stage(size) {
     // Drawn by the SDK itself — the same code that shows the widget in the
     // application — so the preview is what a user will see.
-    const widget = (
-      <SdkPreview screen={sdkScreen} mode={mode} scenario={scenario}
-        language={previewLanguage} applicationName={appName} grievance={grievance} />
-    );
-    return <PreviewStage device={device} hostTheme={hostTheme} placement={placement} appName={appName} widget={widget} size={size} />;
+    const widget = scenario === LAUNCHER_SCENARIO
+      ? <LauncherPreview launcher={sdkScreen.branding.launcher} accent={sdkScreen.branding.accent_hex} label={launcherLabel} />
+      : (
+        <SdkPreview screen={sdkScreen} mode={mode} scenario={scenario}
+          language={previewLanguage} applicationName={appName} grievance={grievance}
+          policies={documentOptions.policies} legitimateUses={documentOptions.legitimateUses} loadPolicy={documentOptions.loadPolicy} />
+      );
+    return <PreviewStage device={device} hostTheme={hostTheme} appName={appName} widget={widget} size={size} />;
   }
 
   return (

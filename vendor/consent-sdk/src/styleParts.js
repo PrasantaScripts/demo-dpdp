@@ -114,8 +114,8 @@ export const PARTS_CSS = `
 .message.pending { color: var(--text, #1f1d1a); }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .btn {
-  flex: 1 1 auto; min-height: 44px; padding: 10px 16px; cursor: pointer;
-  font: inherit; font-size: 1.04em; font-weight: 600; line-height: 1.3;
+  flex: 1 1 auto; min-height: 38px; padding: 8px 14px; cursor: pointer;
+  font: inherit; font-size: 0.96em; font-weight: 600; line-height: 1.3;
   border: 1px solid var(--line-strong, #d2cfc8); border-radius: var(--radius-button, 9px);
   background: var(--surface, #fff); color: var(--text, #1f1d1a);
   transition: box-shadow 140ms ease-out, background-color 140ms ease-out;
@@ -157,4 +157,29 @@ export const PARTS_CSS = `
   outline: 2px solid var(--accent-ink, #1f1d1a); outline-offset: 2px;
 }
 .pair .btn:focus-visible { position: relative; z-index: 1; }
+
+/* 2026-12-22: the uses without consent, "More information" and the reader. */
+.section-title { margin: 18px 0 6px; font-size: 12px; font-weight: 650; letter-spacing: 0.02em; color: var(--muted, #5c5852); text-transform: uppercase; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* Read-only: no switch, a quieter panel, so it never reads as a choice. */
+.lawful-text { margin: 0 0 8px; font-size: 12.5px; line-height: 1.5; color: var(--muted, #5c5852); text-wrap: pretty; }
+.lawful-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lawful-use { padding: 10px 12px; border-radius: var(--inner-radius); background: var(--chip-background, #f2f1ec); }
+.lawful-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.law-badge { font-size: 11px; font-weight: 600; color: var(--muted, #5c5852); white-space: nowrap; }
+.more-info-list { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; }
+.more-info a, .link-button {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--accent-ink, #1f1d1a);
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+}
+.more-info a:hover, .link-button:hover { text-decoration-thickness: 2px; }
+.more-info a:focus-visible, .link-button:focus-visible { outline: 2px solid var(--accent-ink, #1f1d1a); outline-offset: 2px; }
+.reader { padding: 6px 0 18px; }
+.reader .back { flex: none; min-height: 36px; padding: 6px 12px; font-size: 13px; }
+.reader-title { margin: 14px 0 8px; font-size: 1.23em; line-height: 1.3; color: var(--text, #1f1d1a); }
+.reader-text { font-size: 13.5px; line-height: 1.6; color: var(--text, #1f1d1a); }
+.reader-text h4 { margin: 16px 0 4px; font-size: 1em; }
+.reader-text p { margin: 0 0 10px; text-wrap: pretty; }
+.reader-text ul { margin: 0 0 10px; padding-inline-start: 20px; }
 `;

@@ -1,5 +1,5 @@
 import {
-  LayoutGrid, Inbox, SlidersHorizontal, Briefcase, FileText, BookOpen, ClipboardList, Activity
+  LayoutGrid, Inbox, SlidersHorizontal, Vault, Briefcase, FileText, BookOpen, ClipboardList, Activity
 } from 'lucide-react';
 
 /**
@@ -14,7 +14,11 @@ import {
  * @property {string} [urgentCountKey] count that turns the badge critical (none today)
  */
 
-/** The eight modules, in sidebar order (docs/DESIGN.md §6, brief §10.1). */
+/**
+ * The modules, in sidebar order (docs/DESIGN.md §6, brief §10.1). Consent
+ * vault was added 2026-12-22 (docs/SCREEN_SPECS.md §16): the vault Monitor
+ * shows as a card, on its own full-width screen.
+ */
 export const MODULES = Object.freeze([
   {
     id: 'monitor', path: '/monitor', label: 'Monitor', group: 'overview', icon: LayoutGrid,
@@ -27,6 +31,10 @@ export const MODULES = Object.freeze([
   {
     id: 'consent', path: '/consent', label: 'Consent manager', group: 'requests', icon: SlidersHorizontal, countKey: 'screens',
     summary: 'Design, translate and publish consent screens with one toggle per purpose.'
+  },
+  {
+    id: 'vault', path: '/vault', label: 'Consent vault', group: 'requests', icon: Vault,
+    summary: 'Every consent people have given or withdrawn, by purpose and PII type, with each person\'s history and receipt.'
   },
   {
     id: 'vendors', path: '/vendors', label: 'Vendor desk', group: 'governance', icon: Briefcase, countKey: 'vendors',

@@ -1,6 +1,7 @@
 // Read models counted from records: the consent vault, the analysis runs
 // list (story 5) and the AI usage report.
 import { PII_CATALOGUE } from '@/fixtures/pii.js';
+import { POLICY_TITLES } from '@/lib/policies.js';
 import { db } from '../db.js';
 import { CURRENT_RUN, PAST_RUNS } from '../data/analysis.js';
 import { AI_RATES, TRANSLATION_RATES } from '../data/settings.js';
@@ -82,6 +83,13 @@ export function consentSummary(applicationId) {
   };
 }
 
+/** One page of people, newest answer first (?limit= and ?offset=; all of them without). */
+function pageOf(rows, { limit, offset } = {}) {
+  const sorted = [...rows].sort((first, second) => second.occurred_at.localeCompare(first.occurred_at));
+  const start = Number(offset) || 0;
+  return limit ? sorted.slice(start, start + Number(limit)) : sorted.slice(start);
+}
+
 function drillRow(principal, event) {
   return {
     principal_id: principal.id,
@@ -98,7 +106,7 @@ function drillRow(principal, event) {
   };
 }
 
-export function purposePrincipals(applicationId, purposeKey) {
+export function purposePrincipals(applicationId, purposeKey, page) {
   const rows = [];
   for (const principal of principalsOf(applicationId)) {
     const event = currentStates(principal)[purposeKey];
@@ -111,11 +119,11 @@ export function purposePrincipals(applicationId, purposeKey) {
     active: countBy(rows, (row) => row.state === 'active'),
     withdrawn: countBy(rows, (row) => row.state === 'withdrawn'),
     retention_text: purpose ? purpose.retention_text : '',
-    principals: rows
+    principals: pageOf(rows, page)
   };
 }
 
-export function piiPrincipals(applicationId, piiType) {
+export function piiPrincipals(applicationId, piiType, page) {
   const purposeKeys = purposesOf(applicationId)
     .filter((purpose) => purpose.pii_types.includes(piiType))
     .map((purpose) => purpose.key);
@@ -135,7 +143,7 @@ export function piiPrincipals(applicationId, piiType) {
     consents: countBy(rows, (row) => row.state === 'active'),
     purposes: purposesSeen.size,
     withdrawn: countBy(rows, (row) => row.state === 'withdrawn'),
-    principals: rows
+    principals: pageOf(rows, page)
   };
 }
 
@@ -178,6 +186,41 @@ export function principalHistory(principalId) {
   }
   history.reverse();
   return history;
+}
+
+function receiptDay(isoString) {
+  return new Date(isoString).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+/** The receipt the Consent vault downloads, laid out as the server writes it. */
+export function principalReceipt(principalId) {
+  const principal = db.principals.find((candidate) => candidate.id === principalId);
+  if (!principal) return null;
+  const lines = [
+    'CONSENT RECEIPT', `Issued ${receiptDay(new Date().toISOString())}`, '',
+    `Person:      ${principal.name}`, `             ${principal.masked_email} · ${principal.external_user_id}`,
+    `Application: ${applicationNameOf(principal.application_id)}`, '',
+    'WHAT YOU WERE ASKED, AND WHAT YOU ANSWERED'
+  ];
+  for (const [purposeKey, event] of Object.entries(currentStates(principal))) {
+    const purpose = purposesOf(principal.application_id).find((candidate) => candidate.key === purposeKey);
+    const given = principal.events.find((entry) => entry.purpose_key === purposeKey && entry.decision === 'accepted');
+    const notice = db.notices.find((candidate) => candidate.application_id === principal.application_id && candidate.purpose_key === purposeKey && candidate.version > 0);
+    const source = given || event;
+    lines.push('', `  ${purposeTitle(principal.application_id, purposeKey)}  [${event.decision.toUpperCase()}]`);
+    lines.push(`    Data used:  ${purpose ? purpose.pii_types.join(', ') : '—'}`);
+    lines.push(`    Kept for:   ${purpose?.retention_text || '—'}`);
+    lines.push(`    Shown on:   ${source.screen_id ? `${source.screen_id} v${source.screen_version}` : '—'} · ${source.language}`);
+    if (given) lines.push(`    Given:      ${receiptDay(given.occurred_at)}`);
+    if (event.decision === 'withdrawn') lines.push(`    Withdrawn:  ${receiptDay(event.occurred_at)}`);
+    if (notice) lines.push(`    Notice ${notice.code} — ${notice.title}`);
+  }
+  lines.push('', 'EVERY ACTION ON THIS RECORD');
+  for (const event of principal.events) {
+    lines.push(`  ${receiptDay(event.occurred_at)}  ${event.purpose_key}  ${event.decision}  via ${event.channel}${event.screen_id ? `  ${event.screen_id} v${event.screen_version}` : ''}`);
+  }
+  lines.push('', 'PROOF', '  Demo receipt: sample data, not signed. The real app signs each receipt.');
+  return lines.join('\n');
 }
 
 // --- Analysis runs (story 5) --------------------------------------------------
@@ -236,7 +279,7 @@ function currentReport(applicationId) {
   const checks = checksOf(applicationId);
   const vendors = db.vendors.filter((vendor) => vendor.application_id === applicationId);
   const notices = db.notices.filter((notice) => notice.application_id === applicationId);
-  const purposes = purposesOf(applicationId);
+  const purposes = purposesOf(applicationId).filter((purpose) => purpose.lawful_basis !== 'legitimate_use');
   let withoutNotice = 0;
   for (const purpose of purposes) {
     if (!notices.some((notice) => notice.purpose_key === purpose.key)) withoutNotice += 1;
@@ -350,7 +393,7 @@ function userNameOf(userId) {
 
 function purposeTitleAnyApp(applicationId, purposeKey) {
   const purpose = db.purposes.find((candidate) => candidate.application_id === applicationId && candidate.key === purposeKey);
-  return purpose ? purpose.title : purposeKey;
+  return purpose ? purpose.title : (POLICY_TITLES[purposeKey] || purposeKey);
 }
 
 function noticeCodeOf(applicationId, purposeKey) {
@@ -442,7 +485,7 @@ export function aiUsageReport() {
       name: userNameOf(use.user),
       application_name: applicationNameOf(use.application_id),
       ref_code: use.ref_code,
-      ref_title: notice ? notice.title : (screen ? screen.name[0].en : ''),
+      ref_title: notice ? notice.title : (screen ? screen.name[0].en : (POLICY_TITLES[use.ref_code] || '')),
       languages: [...use.languages],
       requests: use.requests,
       characters: use.characters,

@@ -28,10 +28,11 @@ describe('Consent screens list — one row per group', () => {
   it('T-PERF-22 builds the rows looking at each screen a few times, not once per pair of screens', () => {
     const counter = { reads: 0 };
     const screens = [];
-    // 100 groups of three widget types, saved in the reverse of widget order,
-    // and 50 screens on their own in between.
+    // 100 groups of both widget types (a banner and its preference centre,
+    // 2026-12-22), saved in the reverse of widget order, and 50 screens on
+    // their own in between.
     for (let group = 0; group < 100; group += 1) {
-      for (const widget of [WIDGET_LABELS[2], WIDGET_LABELS[1], WIDGET_LABELS[0]]) {
+      for (const widget of [WIDGET_LABELS[1], WIDGET_LABELS[0]]) {
         screens.push(countGroupReads(screen(`g${group}-${widget}`, widget, `group-${group}`), counter));
       }
       if (group % 2 === 0) screens.push(countGroupReads(screen(`single-${group}`, WIDGET_LABELS[0], null), counter));
@@ -44,7 +45,7 @@ describe('Consent screens list — one row per group', () => {
     // A group is listed once, by its first screen in widget order, with all its screens.
     const firstGroup = rows[0];
     expect(firstGroup.screen.rowKey).toBe(`g0-${WIDGET_LABELS[0]}`);
-    expect(firstGroup.members.map((member) => member.widget)).toEqual(WIDGET_LABELS.slice(0, 3));
+    expect(firstGroup.members.map((member) => member.widget)).toEqual(WIDGET_LABELS);
     // A screen on its own stands for itself, in the list's order.
     expect(rows[1].screen.rowKey).toBe('single-0');
     expect(rows[1].members).toEqual([rows[1].screen]);

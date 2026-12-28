@@ -9,7 +9,6 @@ import { cn } from '@/lib/utils';
 // Usage:
 //   <StepRail
 //     steps={[
-//       { id: 'basics', label: 'Basics', state: 'done' },
 //       { id: 'purposes', label: 'Purposes & data', description: '3 purposes', state: 'current' },
 //       { id: 'review', label: 'Review & publish', state: 'todo' }
 //     ]}
@@ -110,7 +109,7 @@ export function StepRail({ steps = [], currentId, onSelect, orientation = 'verti
           <>
             <StepMarker visualState={visualState} number={index + 1} />
             <span className="min-w-0 pt-px">
-              <span className={cn('block text-sm', isCurrent ? 'font-medium text-foreground' : 'text-foreground', visualState === 'error' && 'text-critical')}>
+              <span data-step-label="" className={cn('block text-sm', isCurrent ? 'font-medium text-foreground' : 'text-foreground', visualState === 'error' && 'text-critical')}>
                 {step.label}
               </span>
               {step.description ? (

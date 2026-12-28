@@ -34,6 +34,7 @@ import { NoticesPanel } from './NoticesPanel.jsx';
 import { BreachTemplatePanel } from './BreachTemplatePanel.jsx';
 import { DsarSlaPanel, GraphValidationPanel, VendorsPanel } from './SidePanels.jsx';
 import { ConsentVaultCard, VAULT_ELEMENT_ID } from './ConsentVaultCard.jsx';
+import { DeskLink } from './MonitorPanel.jsx';
 import { loadFailedTitle } from '@/lib/errorCopy.js';
 
 /** Skeleton in the shape of the left column, until /ui/monitor answers. */
@@ -122,7 +123,7 @@ export function MonitorPage() {
           <DsarSlaPanel />
           {ready ? <VendorsPanel vendors={monitor.vendors} /> : <Skeleton className="h-[148px]" />}
           {/* Real consent records, shown with or without an analysis run. */}
-          <ConsentVaultCard onSummaryChange={setVault} />
+          <ConsentVaultCard onSummaryChange={setVault} actions={<DeskLink to="/vault" label="Open vault" />} />
           {ready ? <GraphValidationPanel validation={monitor.graph_validation} /> : <Skeleton className="h-[168px]" />}
         </div>
       </PageBody>

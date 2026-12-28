@@ -5,7 +5,7 @@
 // comment in the code says what it is and where to get it.
 //
 // Every behaviour described here was checked against the SDK and the server
-// (2026-11-13): sdk/js-sdk/src, sdk/php-sdk/src and
+// (2026-11-13; the two widget types and the launcher, 2026-12-22): sdk/js-sdk/src, sdk/php-sdk/src and
 // server/src/controllers/sdkConsentController.js. Change the SDK, change this.
 //
 // Shapes:
@@ -21,7 +21,7 @@
 export const BEFORE_YOU_START = [
   { what: 'Your consent manager address', example: 'https://cmp.example.com' },
   { what: 'An SDK key for your application', example: 'YOUR_SDK_KEY' },
-  { what: 'The ID of the consent screen to show at sign-up', example: 'SCR-001' },
+  { what: 'The ID of the consent banner to show at sign-up', example: 'SCR-001' },
   { what: 'The purpose keys your privacy team set up', example: 'marketing_emails' }
 ];
 
@@ -68,7 +68,7 @@ const FLOW_START = [
   {
     icon: 'answer',
     title: 'The user answers',
-    text: 'Every toggle starts off. "I agree to the selected purposes" saves every purpose on the screen at once: the ones switched on as accepted, the rest as declined. "Not now" closes the screen and saves them all as declined, except purposes the user had already agreed to, which stay as they were.'
+    text: 'The banner offers "Accept all" and "Reject all", which weigh the same, and "Manage preferences", which opens every purpose with its own switch. Every toggle starts off. "I agree to the selected purposes" saves every purpose on the screen at once: the ones switched on as accepted, the rest as declined. "Not now" closes the screen and saves them all as declined, except purposes the user had already agreed to, which stay as they were.'
   },
   {
     icon: 'save',
@@ -123,7 +123,7 @@ if (await DpdpConsent.hasConsent('marketing_emails')) {
     },
     {
       title: 'Let users change their mind',
-      text: 'Add a "My consents" button, for example in your account menu. It opens your Preference center screen, so your team has to publish one first. Until then the button does nothing.',
+      text: 'Nothing to add: once the user is identified, the SDK puts the launcher, a round button in the corner of every page, that opens your preference centre. It opens your Preference center screen, so your team has to publish one first. Your team turns the launcher on or off, and picks its corner, in Branding. If you would rather have a "My consents" link of your own, for example in your account menu, add this:',
       lang: 'html',
       code: `<!-- Opens "My consents", where the user can turn each purpose on or off. -->
 <button type="button" onclick="DpdpConsent.showPreferenceCenter()">
@@ -183,16 +183,20 @@ if (result.user === null) {
 }`
     },
     {
-      title: 'Put the screen inside your sign-up page',
-      text: 'If your team made the screen an Embedded form, tell `showScreen()` where to draw it. A popup screen ignores `container`.',
-      lang: 'html',
-      code: `<!-- Where the form goes, for example under your sign-up fields -->
-<div id="consent-slot"></div>
+      title: 'Turn the launcher off, or move it',
+      text: 'The launcher is a round button in the corner of every page that opens the preference centre. Your team sets it in Branding; your code can still turn it off (for example when your app has its own "My consents" link) or move it to the other corner. It steps aside while a consent screen is open and goes away on `reset()`.',
+      lang: 'js',
+      code: `DpdpConsent.init({
+  apiKey: 'YOUR_SDK_KEY',
+  // No round button: your own "My consents" link opens the preference centre.
+  launcher: false
+});
 
-<script>
-  // Once the user is identified:
-  DpdpConsent.showScreen({ displayId: 'SCR-001', container: '#consent-slot' });
-</script>`
+// Or keep it, in the other corner:
+DpdpConsent.init({
+  apiKey: 'YOUR_SDK_KEY',
+  launcher: { position: 'bottom-left' }
+});`
     },
     {
       title: 'Update your page when the user answers',
@@ -242,9 +246,9 @@ curl "https://cmp.example.com/sdk/v1/screens?external_user_id=USER_ID&languages=
   ],
   reference: [
     {
-      name: 'DpdpConsent.init({ apiKey, defaultLanguage })',
+      name: 'DpdpConsent.init({ apiKey, defaultLanguage, launcher })',
       returns: 'nothing',
-      text: 'Saves your settings and makes no network call. `apiKey` is required. `defaultLanguage` picks the language a screen opens in, for example `\'hi\'`; without it the screen opens in English. Throws `DpdpConfigError` if the settings are wrong.'
+      text: 'Saves your settings and makes no network call. `apiKey` is required. `defaultLanguage` picks the language a screen opens in, for example `\'hi\'`; without it the screen opens in English. `launcher` is optional: `false` turns the round button off, `{ position: \'bottom-left\' }` moves it; left out, it follows what your team set in Branding. Throws `DpdpConfigError` if the settings are wrong.'
     },
     {
       name: 'DpdpConsent.identify({ userId, email, name })',
@@ -252,14 +256,19 @@ curl "https://cmp.example.com/sdk/v1/screens?external_user_id=USER_ID&languages=
       text: 'Loads this user\'s answers and your published screens. `userId` is required: your own ID, up to 100 characters. If you send `email` it has to be a real address, or the answer is refused when saved. Leave it out if you are not sure.'
     },
     {
-      name: 'DpdpConsent.showScreen({ displayId, container, language })',
+      name: 'DpdpConsent.showScreen({ displayId, language })',
       returns: 'Promise<answers | null>',
-      text: 'Opens the screen if it has something to ask this user, otherwise does nothing and resolves null. When the screen closes it resolves with the user\'s answers after "I agree to the selected purposes", or null after "Not now".'
+      text: 'Opens the consent banner if it has something to ask this user, otherwise does nothing and resolves null. When it closes it resolves with the user\'s answers after they agreed, or null after "Not now".'
     },
     {
-      name: 'DpdpConsent.showPreferenceCenter({ container, language })',
+      name: 'DpdpConsent.showBanner({ language })',
       returns: 'Promise<answers | null>',
-      text: 'Opens My consents with each toggle set to the user\'s current answer. Needs a published Preference center screen. Resolves with the answers if the user saved, or null if they closed it.'
+      text: 'The same as `showScreen()` without a `displayId`: the first published banner that still has something to ask this user.'
+    },
+    {
+      name: 'DpdpConsent.showPreferenceCenter({ displayId, language })',
+      returns: 'Promise<answers | null>',
+      text: 'Opens My consents with each toggle set to the user\'s current answer. The launcher calls it too. Each banner has its own preference centre: this opens the one paired with the banner the page showed, else the one for the screen the user last answered on. Pass `displayId` (the preference centre\'s ID, or its banner\'s) to choose. Needs a published Preference center screen. Resolves with the answers if the user saved, or null if they closed it.'
     },
     {
       name: 'DpdpConsent.hasConsent(purposeKey)',
@@ -380,7 +389,7 @@ if (isset($_GET['consent_saved'])) {
     },
     {
       title: 'Let users change their mind',
-      text: 'Add a "My consents" button on any page that shows the consent screen. It opens your Preference center screen, so your team has to publish one first. Until then the button does nothing.',
+      text: 'The script tags from `widgetTags()` bring the launcher with them: a round button in the corner of every page that shows them, which opens your preference centre. It opens your Preference center screen, so your team has to publish one first. Your team turns it on or off in Branding. To add a "My consents" link of your own as well, on a page that has the script tags:',
       lang: 'html',
       code: `<!-- Opens "My consents", where the user can turn each purpose on or off. -->
 <button type="button" onclick="DpdpConsent.showPreferenceCenter()">

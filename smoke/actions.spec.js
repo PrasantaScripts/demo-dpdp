@@ -42,10 +42,10 @@ test('desk actions: log a request, add a vendor, try to activate a contract', as
 test('root cause actions: triage, evidence link, and Monitor follows the triage', async ({ page }) => {
   const problems = watchProblems(page);
   await signIn(page);
-  await open(page, '/rca?sel=INC-2026-033');
+  await open(page, '/rca?sel=INC-2026-018');
   await page.getByRole('radio', { name: 'Resolved' }).or(page.getByRole('button', { name: 'Resolved' })).first().click();
   await page.getByRole('button', { name: 'Save triage' }).click();
-  await expect(toast(page)).toContainText('INC-2026-033');
+  await expect(toast(page)).toContainText('INC-2026-018');
 
   await page.locator('[data-attachment-link-form] input').first().fill('Retention job fix');
   await page.locator('[data-attachment-link-form] input[type="url"]').fill('https://tickets.bazaarika.example/RET-42');
@@ -55,8 +55,8 @@ test('root cause actions: triage, evidence link, and Monitor follows the triage'
 
   // A resolved incident is no longer an open violation on Monitor.
   await open(page, '/monitor');
-  await expect(page.locator('[data-metric="violations"]')).toContainText('5');
-  await expect(page.locator('[data-metric="score"]')).toContainText('78');
+  await expect(page.locator('[data-metric="violations"]')).toContainText('10');
+  await expect(page.locator('[data-metric="score"]')).toContainText('77');
   expectNoProblems(problems, 'root cause actions');
 });
 

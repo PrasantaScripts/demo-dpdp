@@ -5,6 +5,8 @@
 //   status              'new' | 'in_progress' | 'overdue' | 'responded' | 'rejected'
 //   step                0–4 on the desk's step rail (Received … Responded)
 //   responded_days_ago  for answered requests
+//   message             what the person asked for, in their own words and language
+//   message_en          the same in English, for requests in another language
 //   draft               the assisted reply, in the requester's language
 //
 // "Data located" is not stored here: the desk works it out from the RoPA
@@ -98,6 +100,7 @@ export const REQUESTS = [
     type: 'Access', language: 'en', source: 'web_form', channel_label: '',
     audio: false, transcription: null, purposes: ['account_signup', 'order_delivery', 'festive_offers'],
     received: 94, status: 'overdue', step: 3, responded_days_ago: null,
+    message: 'I have shopped with you for a few years. Please send me a copy of all the personal data you hold about me, and tell me which companies you have shared it with. I keep getting festive sale messages and want to know who has my phone number.',
     note: 'Identity verified by a one-time code on the registered phone. Waiting for the support vendor\'s export.',
     draft: SHRUTI_DRAFT
   },
@@ -107,6 +110,7 @@ export const REQUESTS = [
     type: 'Access', language: 'hi', source: 'voice', channel_label: '',
     audio: true, transcription: RAMESH_TRANSCRIPTION, purposes: ['account_signup', 'order_delivery'],
     received: 88, status: 'new', step: 1, responded_days_ago: null,
+    message_en: 'I have ordered from your website several times. I want to know what information you hold about me and which companies you share it with. Please reply in Hindi.',
     note: '', draft: RAMESH_DRAFT
   },
   {
@@ -115,6 +119,8 @@ export const REQUESTS = [
     type: 'Correction', language: 'bn', source: 'email', channel_label: '',
     audio: false, transcription: null, purposes: ['order_delivery'],
     received: 84, status: 'in_progress', step: 3, responded_days_ago: null,
+    message: 'আমি নতুন ফ্ল্যাটে চলে এসেছি, কিন্তু আমার অ্যাকাউন্টে এখনও পুরোনো ঠিকানা আছে। দয়া করে ডেলিভারি ঠিকানা বদলে নতুন ঠিকানা দিন এবং কুরিয়ার সংস্থাকেও জানান।',
+    message_en: 'I have moved to a new flat, but my account still has the old address. Please change the delivery address to the new one and tell the courier company too.',
     note: 'Asks to change the delivery address on his account to his new flat.', draft: SOURAV_DRAFT
   },
   {
@@ -123,6 +129,7 @@ export const REQUESTS = [
     type: 'Erasure', language: 'en', source: 'web_form', channel_label: '',
     audio: false, transcription: null, purposes: ['account_signup', 'festive_offers'],
     received: 35, status: 'in_progress', step: 3, responded_days_ago: null,
+    message: 'I no longer use my account. Please delete it along with all my personal data, and stop sending me offers. Ask any company you shared my details with to delete them as well.',
     note: '', draft: IMRAN_DRAFT
   },
   {
@@ -131,6 +138,7 @@ export const REQUESTS = [
     type: 'Access', language: 'en', source: 'in_app', channel_label: '',
     audio: false, transcription: null, purposes: ['account_signup'],
     received: 20, status: 'new', step: 1, responded_days_ago: null,
+    message: 'Please tell me what personal data is linked to my account and what you use it for. I would like the summary by email.',
     note: '', draft: null
   },
   {
@@ -139,6 +147,7 @@ export const REQUESTS = [
     type: 'Access', language: 'en', source: 'email', channel_label: '',
     audio: false, transcription: null, purposes: ['account_signup'],
     received: 75, status: 'responded', step: 4, responded_days_ago: 40,
+    message: 'I would like a summary of the personal data you hold about me: my account, my orders and my payments. Please also name the companies that receive it.',
     note: '', draft: NEHA_DRAFT
   },
   {
@@ -147,6 +156,7 @@ export const REQUESTS = [
     type: 'Nomination', language: 'en', source: 'web_form', channel_label: '',
     audio: false, transcription: null, purposes: ['account_signup'],
     received: 50, status: 'responded', step: 4, responded_days_ago: 25,
+    message: 'I want to nominate my sister to use my data rights for this account if I die or am unable to act for myself. Please confirm once she is registered.',
     note: '', draft: ANJALI_DRAFT
   },
   {
@@ -155,6 +165,7 @@ export const REQUESTS = [
     type: 'Erasure', language: 'en', source: 'admin', channel_label: '',
     audio: false, transcription: null, purposes: [],
     received: 60, status: 'rejected', step: 4, responded_days_ago: 52,
+    message: 'Please delete the account linked to my phone number and all the order details saved with it.',
     note: 'Could not verify identity: the phone number on the request is not on any account.', draft: null
   },
   {
@@ -163,6 +174,7 @@ export const REQUESTS = [
     type: 'Erasure', language: 'en', source: 'in_app', channel_label: '',
     audio: false, transcription: null, purposes: ['loyalty_points'],
     received: 50, status: 'in_progress', step: 3, responded_days_ago: null,
+    message: `I am leaving ${COMPANY.shortName} Rewards. Please close my membership and erase my points history. I want to keep my shopping account.`,
     note: '', draft: ARJUN_DRAFT
   },
   {
@@ -171,6 +183,7 @@ export const REQUESTS = [
     type: 'Access', language: 'en', source: 'email', channel_label: '',
     audio: false, transcription: null, purposes: ['seller_verification'],
     received: 30, status: 'new', step: 1, responded_days_ago: null,
+    message: 'Please send me a copy of the KYC documents and business details you hold for my seller account, and tell me who has checked them.',
     note: '', draft: null
   }
 ];

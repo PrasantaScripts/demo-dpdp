@@ -6,7 +6,7 @@ import { scenarioSetup } from './previewScenarios.js';
 // The live preview, drawn by the SDK itself (2026-11-12): the very function
 // that shows the widget inside the customer's application
 // (sdk/js-sdk/src/render.js) draws it here too, so the preview is the same
-// widget — modal, embedded form or preference centre — and not a copy
+// widget — the consent banner or the preference centre — and not a copy
 // that can drift from it.
 //
 // The only differences are for the preview's sake, in PREVIEW_CSS: the
@@ -17,10 +17,13 @@ import { scenarioSetup } from './previewScenarios.js';
 
 export const PREVIEW_CSS = `
 /* CMP live preview only: drawn inside the stage, not over the page. */
-.overlay, .bottom, .banner { position: absolute; z-index: 1; }
-.overlay, .bottom, .banner, .card { animation: none; }
+.overlay, .banner { position: absolute; z-index: 1; }
+.overlay, .banner, .card { animation: none; }
 .langs { display: none; }
 `;
+
+// No documents: one shared empty list, so the memo sees the same props.
+const NONE = [];
 
 // A phone frame is narrower than the window, so the SDK's own phone rules
 // (a media query on the window) are added for it by hand.
@@ -35,15 +38,21 @@ export function previewCss(device) {
  * @param {string} applicationName
  * @param {object} grievance  { name, email, phone }
  * @param {string} [scenario] a state from previewScenarios.js
+ * @param {Array} [policies]       the application's documents, for "More information" (previewPolicyOptions)
+ * @param {Array} [legitimateUses] its uses without consent, listed read-only
+ * @param {Function} [loadPolicy]  (kind, language) → Promise<{ title, body, language }>
  */
 // Memoised (2026-12-08): the designer re-renders on every key and click, and
 // with the same props there is nothing to redraw, so this is skipped.
-export const SdkPreview = React.memo(function SdkPreview({ screen, mode, language, applicationName, grievance, scenario = '' }) {
+export const SdkPreview = React.memo(function SdkPreview({ screen, mode, language, applicationName, grievance, scenario = '', policies = NONE, legitimateUses = NONE, loadPolicy }) {
   const boxRef = useRef(null);
   // Bumped when the widget closes itself (I agree, Not now, Close): draw it again.
   const [round, setRound] = useState(0);
+  // The latest reader text, without a redraw when only a text changed.
+  const loadPolicyRef = useRef(loadPolicy);
+  loadPolicyRef.current = loadPolicy;
   // Redraw only when what is drawn changes, not on every keystroke elsewhere.
-  const drawKey = JSON.stringify({ screen, mode, language, applicationName, grievance, scenario, round });
+  const drawKey = JSON.stringify({ screen, mode, language, applicationName, grievance, scenario, round, policies, legitimateUses });
 
   useEffect(() => {
     const box = boxRef.current;
@@ -63,13 +72,15 @@ export const SdkPreview = React.memo(function SdkPreview({ screen, mode, languag
         language,
         accepted: setup.accepted,
         currentConsent: setup.currentConsent,
-        container: box,
+        policies,
+        legitimateUses,
+        loadPolicy: (kind, wanted) => (loadPolicyRef.current ? loadPolicyRef.current(kind, wanted) : Promise.resolve(null)),
         // Preview only: nothing is saved, nothing is fetched.
         send: async () => (setup.failSave ? { ok: false, message: setup.failSave } : { ok: true }),
         loadLanguage: async () => null,
         onClose: () => { if (!disposed) setRound((value) => value + 1); }
       });
-      // A modal is attached to the page body; bring it into the box.
+      // The SDK attaches the widget to the page body; bring it into the box.
       if (widget.host.parentNode !== box) box.replaceChildren(widget.host);
       setup.after(widget.host.shadowRoot);
     } catch {

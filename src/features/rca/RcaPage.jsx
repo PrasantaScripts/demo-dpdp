@@ -15,7 +15,6 @@ import { UiScreen } from './UiScreen.jsx';
 import { relatedIncidents, toSortedIncidentRows } from './incidentRows.js';
 import { buildIncidentColumns, INCIDENT_SEARCH_FIELDS } from './incidentColumns.jsx';
 import { RcaFacets } from './RcaFacets.jsx';
-import { DetectionTimeline } from './DetectionTimeline.jsx';
 import { IncidentDetail } from './IncidentDetail.jsx';
 import { triageBulkActions } from './triage.js';
 import { ExportViolationsButton } from './ExportViolationsDialog.jsx';
@@ -45,7 +44,7 @@ function RootCauseScreen({ data, refresh }) {
   const bulk = useBulkAction();
   // Without the triage roles nothing is selectable (no bulk actions, no checkboxes).
   const bulkActions = canTriage ? triageBulkActions({ currentAppId, onDone: refresh }).map(bulk.actionFor) : [];
-  const { state, setState } = useDataTableState({ columns });
+  const { state } = useDataTableState({ columns });
   // Only an incident picked by the person (or a ?sel= link) opens the sheet on narrow screens.
   const [pickedId, setPickedId] = useState(() => searchParams.get('sel'));
   // The facet column starts hidden, so the list's default columns fit beside
@@ -69,11 +68,6 @@ function RootCauseScreen({ data, refresh }) {
 
   // Read the search the same way the table does (its searchFields).
   const searchReaders = useMemo(() => buildSearchReaders(columns, INCIDENT_SEARCH_FIELDS), [columns]);
-  // Rows passing everything except the date filter: what the timeline counts.
-  const timelineRows = useMemo(
-    () => applySearchAndFilters(rows, { search: state.search, filters: state.filters, columns, searchReaders, skipColumnId: 'detected' }),
-    [rows, columns, searchReaders, state.search, state.filters]
-  );
   // The rows the list shows. The detail always describes one of them, so a
   // link that opens Root cause on a search (Monitor's "Open root-cause
   // analysis") shows the incident it found, not the first of all incidents.
@@ -100,23 +94,8 @@ function RootCauseScreen({ data, refresh }) {
     || rows.find((row) => row.id === pickedId) || rows[0];
   const related = relatedIncidents(selectedRow, rows);
 
-  function setDetectedRange(value) {
-    setState((current) => {
-      const filters = { ...current.filters };
-      if (value === null) delete filters.detected;
-      else filters.detected = value;
-      return { filters, page: 1 };
-    });
-  }
-
   const list = (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <DetectionTimeline
-        allRows={rows}
-        matchingRows={timelineRows}
-        value={state.filters.detected || null}
-        onChange={setDetectedRange}
-      />
       <DataTable
         id="rca.incidents"
         ariaLabel="Incidents & reported violations"

@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 import { signIn, open, expectClean, expectNoProblems, watchProblems } from './helpers.js';
 
 const MAIN_ROUTES = [
-  '/monitor', '/dsar', '/consent', '/screens', '/notices', '/vendors', '/ropa', '/clauses', '/rca', '/profile'
+  '/monitor', '/dsar', '/consent', '/screens', '/notices', '/notices/policies', '/vault', '/vendors', '/ropa', '/clauses', '/rca', '/profile'
 ];
 const SETTINGS_TABS = [
   'analysis-runs', 'organization', 'applications', 'users', 'api-keys', 'webhooks',
@@ -78,6 +78,7 @@ test.describe('every detail panel and tab renders', () => {
       await expect(page.getByText(code).first()).toBeVisible();
       for (const tab of ['Request', 'Data located', 'Response']) {
         await page.getByRole('tab', { name: new RegExp(`^${tab}`) }).click();
+        if (tab === 'Request') await expect(page.getByRole('heading', { name: 'What they asked for' })).toBeVisible();
         await expectClean(page, `${code} ${tab}`);
       }
     }
@@ -99,7 +100,7 @@ test.describe('every detail panel and tab renders', () => {
       await expect(page.getByText(id).first()).toBeVisible();
       await expectClean(page, id);
     }
-    for (const id of ['INC-2026-041', 'INC-2026-042', 'INC-2026-038', 'INC-2026-036', 'INC-2026-030', 'INC-2026-033']) {
+    for (const id of ['INC-2026-001', 'INC-2026-002', 'INC-2026-003', 'INC-2026-016', 'INC-2026-017', 'INC-2026-018', 'INC-2026-036', 'INC-2026-038', 'INC-2026-039', 'INC-2026-042', 'INC-2026-043']) {
       await open(page, `/rca?sel=${id}`);
       for (const tab of ['Overview', 'Lineage', 'PII & principals', 'Activity', 'Related']) {
         await page.getByRole('tab', { name: new RegExp(`^${tab.replace('&', '\\&')}`) }).click();
@@ -113,7 +114,7 @@ test.describe('every detail panel and tab renders', () => {
   test('Monitor violation sheets, notices, clauses, consent designer and screens', async ({ page }) => {
     const problems = watchProblems(page);
     await signIn(page);
-    for (const id of ['V-2026-041', 'V-2026-042', 'V-2026-038', 'V-2026-036', 'V-2026-030', 'V-2026-033']) {
+    for (const id of ['V-2026-014', 'V-2026-015', 'V-2026-016', 'V-2026-017', 'V-2026-018', 'V-2026-019', 'V-2026-036', 'V-2026-038', 'V-2026-039', 'V-2026-042', 'V-2026-043']) {
       await open(page, `/monitor?sel=${id}`);
       await expect(page.getByRole('dialog')).toBeVisible();
       await expectClean(page, `violation ${id}`, '[role="dialog"]');
@@ -134,8 +135,8 @@ test.describe('every detail panel and tab renders', () => {
     await expectClean(page, 'clause sheet', '[role="dialog"]');
     await page.keyboard.press('Escape');
 
-    for (const screen of ['screen-signup', 'screen-prefcentre', 'screen-festive']) {
-      for (const step of ['basics', 'purposes', 'notice', 'branding', 'review']) {
+    for (const screen of ['screen-signup', 'screen-checkout', 'screen-festive']) {
+      for (const step of ['purposes', 'notice', 'branding', 'review']) {
         await open(page, `/consent?screen=${screen}&step=${step}`);
         await expectClean(page, `${screen} ${step}`);
       }
@@ -145,6 +146,75 @@ test.describe('every detail panel and tab renders', () => {
     await page.waitForTimeout(600);
     await expectClean(page, 'screens detail');
     expectNoProblems(problems, 'other details');
+  });
+});
+
+test.describe('consent screens, policies and the consent vault', () => {
+  test('the designer shows the banner, its preference centre, the documents and the launcher', async ({ page }) => {
+    const problems = watchProblems(page);
+    await signIn(page);
+    await open(page, '/consent?screen=screen-signup&step=branding');
+    await expect(page.getByLabel('Show the launcher on every page')).toBeChecked();
+    await expect(page.getByText('Cookie policy · Published v1')).toBeVisible();
+    const states = page.getByTestId('preview-states');
+    await states.getByText('Launcher', { exact: true }).click();
+    await expect(page.locator('[data-launcher-preview]').first()).toBeVisible();
+    await states.getByText('Manage preferences', { exact: true }).click();
+    await page.getByRole('button', { name: 'Cookie policy' }).first().click();
+    await expect(page.getByText(/A cookie is a small file/).first()).toBeVisible();
+    expectNoProblems(problems, 'designer');
+  });
+
+  test('policies: read a published text, fill in the terms, draft and publish a cookie policy', async ({ page }) => {
+    const problems = watchProblems(page);
+    await signIn(page);
+    await open(page, '/notices');
+    await page.getByRole('link', { name: 'Policies & legal' }).click();
+    const cookies = page.locator('[data-policy-card="cookies"]');
+    await cookies.getByRole('button', { name: 'View published text' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'हिन्दी' }).click();
+    await expect(page.getByRole('dialog')).toContainText('कुकी एक छोटी फ़ाइल है');
+    await page.keyboard.press('Escape');
+
+    // A new cookie, a new draft, its translations, and version 2.
+    await cookies.getByRole('button', { name: 'Add a cookie' }).click();
+    await cookies.getByLabel('Cookie 6 name').fill('bz_theme');
+    await cookies.getByLabel('Cookie 6 set by').fill('Bazaarika');
+    await cookies.getByLabel('Cookie 6 purpose').fill('Remembers your language');
+    await cookies.getByLabel('Cookie 6 lasts').fill('1 year');
+    await cookies.getByRole('button', { name: 'Generate a draft with AI' }).click();
+    await expect(cookies.getByLabel('Text (English)')).toHaveValue(/bz_theme/, { timeout: 10000 });
+    await cookies.getByRole('button', { name: 'Translate' }).click();
+    await expect(cookies.getByText('Also in Bengali, Hindi')).toBeVisible();
+    await cookies.getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect(cookies.getByText('Published v2')).toBeVisible();
+
+    // Seller Hub's terms cannot be published while a blank is left.
+    await page.getByRole('button', { name: /Switch application/ }).first().click();
+    await page.getByRole('menuitem', { name: /Seller Hub/ }).click();
+    const terms = page.locator('[data-policy-card="terms"]');
+    await expect(terms.getByText(/Fill in the template blanks first/)).toBeVisible();
+    await expect(terms.getByRole('button', { name: 'Publish', exact: true })).toBeDisabled();
+    await expect(page.getByText('GST and TDS reporting').first()).toBeVisible();
+    expectNoProblems(problems, 'policies');
+  });
+
+  test('consent vault: open a person, download the receipt, record a withdrawal', async ({ page }) => {
+    const problems = watchProblems(page);
+    await signIn(page);
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Consent vault' }).click();
+    await page.getByRole('searchbox').or(page.getByLabel('Find a principal by name, email or ID')).first().fill('Kavita');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /Kavita Reddy/ }).click();
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download receipt' }).click();
+    expect((await downloadPromise).suggestedFilename()).toBe('consent-receipt-cust-12210.txt');
+    await page.getByRole('dialog').getByLabel('Withdrawn', { exact: true }).click();
+    await page.getByRole('dialog').getByLabel('Note').fill('Withdrew by phone');
+    await page.getByRole('button', { name: 'Record decision' }).click();
+    await expect(page.getByText('Decision recorded')).toBeVisible();
+    await expect(page.getByRole('dialog').getByRole('cell', { name: 'admin' })).toBeVisible();
+    expectNoProblems(problems, 'vault');
   });
 });
 
@@ -206,15 +276,17 @@ test.describe('the five stories can be followed from start to end', () => {
   test('story 1: data leaves without consent → Root cause shows the broken step and the fix', async ({ page }) => {
     const problems = watchProblems(page);
     await signIn(page);
-    await page.getByRole('row', { name: /Festive sale campaign sends customer data/ }).click();
-    await expect(page.getByRole('dialog')).toContainText('No consent lookup before the audience is built');
+    await page.getByRole('row', { name: /CRM enrolment happens before consent is recorded/ }).click();
+    await expect(page.getByRole('dialog')).toContainText('Consent check absent on this edge');
     await page.getByRole('button', { name: 'Open root-cause analysis' }).click();
-    await expect(page).toHaveURL(/#\/rca\?q=V-7c1e2a/);
-    await expect(page.getByText('INC-2026-041').first()).toBeVisible();
+    await expect(page).toHaveURL(/#\/rca\?q=V-7f3a9c/);
+    await expect(page.getByText('INC-2026-001').first()).toBeVisible();
     await page.getByRole('tab', { name: /^Lineage/ }).click();
-    await expect(page.getByText('No consent lookup before the audience is built').first()).toBeVisible();
+    await expect(page.getByText('Consent check absent on this edge').first()).toBeVisible();
+    // "Open larger" is above the graph, on screen without scrolling.
+    await expect(page.getByRole('button', { name: 'Open larger' })).toBeInViewport();
     await page.getByRole('tab', { name: /^Activity/ }).click();
-    await expect(page.getByText(/Look up the "Festive offers" consent/)).toBeVisible();
+    await expect(page.getByText(/Move enrollInCrm\(\) behind a consent-ledger check/)).toBeVisible();
     expectNoProblems(problems, 'story 1');
   });
 
@@ -242,9 +314,9 @@ test.describe('the five stories can be followed from start to end', () => {
     await page.getByRole('link', { name: '1 vendor without a contract' }).click();
     await page.getByRole('row', { name: /Sandesa Reach/ }).first().click();
     await expect(page.getByText('No processing contract on file').first()).toBeVisible();
-    await page.getByRole('link', { name: 'V-7c1e2a' }).click();
-    await expect(page).toHaveURL(/#\/rca\?q=V-7c1e2a/);
-    await expect(page.getByText('INC-2026-041').first()).toBeVisible();
+    await page.getByRole('link', { name: 'V-7f3a9c' }).click();
+    await expect(page).toHaveURL(/#\/rca\?q=V-7f3a9c/);
+    await expect(page.getByText('INC-2026-001').first()).toBeVisible();
     expectNoProblems(problems, 'story 3');
   });
 
@@ -272,11 +344,11 @@ test.describe('the five stories can be followed from start to end', () => {
     await open(page, '/settings/analysis-runs');
     // The oldest Store run, then the live one: each run's sheet lists what it found.
     await page.getByRole('row', { name: /run-store-0101/ }).click();
-    await expect(page.getByRole('dialog')).toContainText('14 open violations');
+    await expect(page.getByRole('dialog')).toContainText('22 open violations');
     await expect(page.getByRole('dialog')).toContainText('55% compliance score');
     await page.keyboard.press('Escape');
     await page.getByRole('row', { name: /run-store-0612/ }).click();
-    await expect(page.getByRole('dialog')).toContainText('6 open violations');
+    await expect(page.getByRole('dialog')).toContainText('11 open violations');
     await expect(page.getByRole('dialog')).toContainText('75% compliance score');
     expectNoProblems(problems, 'story 5');
   });

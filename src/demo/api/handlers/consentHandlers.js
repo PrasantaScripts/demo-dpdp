@@ -8,14 +8,24 @@ import { db, newId } from '../../db.js';
 import { DEMO_USER } from '../../data/company.js';
 import { applicationIdOf } from '../../pages/shared.js';
 import {
-  consentSummary, searchPrincipals, principalHistory, purposePrincipals, piiPrincipals
+  consentSummary, searchPrincipals, principalHistory, principalReceipt, purposePrincipals, piiPrincipals
 } from '../../pages/reports.js';
 import { translatePhrase, NO_SAMPLE_TRANSLATION } from '../../writer.js';
 import { recordAudit } from '../auditLog.js';
 
-const WIDGET_ORDER = ['modal', 'form', 'prefcenter', 'banner'];
+const WIDGET_TYPES = ['banner', 'prefcenter'];
 
 // --- Purposes -----------------------------------------------------------------
+
+/** The lawful basis an edit leaves a purpose with; a legitimate use needs its Section 7 clause. */
+function lawfulBasisOf(body, current = {}) {
+  const basis = body.lawful_basis ?? current.lawful_basis ?? 'consent';
+  if (basis === 'consent') return { basis: { lawful_basis: 'consent', legitimate_use_clause: null, legitimate_use_note: '' } };
+  const clause = body.legitimate_use_clause ?? current.legitimate_use_clause;
+  if (!clause) return { refusal: fail(400, 'VALIDATION_ERROR', 'A legitimate use needs its Section 7 clause') };
+  const note = body.legitimate_use_note ?? current.legitimate_use_note ?? '';
+  return { basis: { lawful_basis: basis, legitimate_use_clause: clause, legitimate_use_note: note } };
+}
 
 route('GET', '/purposes', ({ query }) => {
   const applicationId = applicationIdOf(query);
@@ -31,6 +41,8 @@ route('POST', '/purposes', ({ body }) => {
   if (db.purposes.some((purpose) => purpose.application_id === applicationId && purpose.key === key)) {
     return fail(409, 'CONFLICT', `A purpose with the key "${key}" already exists`);
   }
+  const { basis, refusal } = lawfulBasisOf(body);
+  if (refusal) return refusal;
   const purpose = {
     id: newId('purpose'),
     application_id: applicationId,
@@ -41,7 +53,8 @@ route('POST', '/purposes', ({ body }) => {
     ropa_activity: body.ropa_activity || null,
     status: 'active',
     recipients: [],
-    source: null
+    source: null,
+    ...basis
   };
   db.purposes.push(purpose);
   return created({ ...purpose });
@@ -50,6 +63,16 @@ route('POST', '/purposes', ({ body }) => {
 route('PATCH', '/purposes/:id', ({ params, body }) => {
   const purpose = db.purposes.find((candidate) => candidate.id === params.id);
   if (!purpose) return notFound('Purpose');
+  const { basis, refusal } = lawfulBasisOf(body, purpose);
+  if (refusal) return refusal;
+  if (basis.lawful_basis === 'legitimate_use' && purpose.lawful_basis !== 'legitimate_use') {
+    const asking = db.screens.filter((screen) => screen.application_id === purpose.application_id && screen.status !== 'archived'
+      && (screen.purpose_blocks.en || []).some((block) => block.purpose_key === purpose.key)).map((screen) => screen.display_id);
+    if (asking.length) {
+      return fail(409, 'CONFLICT', `It is asked for on consent screen ${asking.join(', ')}. Remove it from the screen first, then make it a legitimate use.`);
+    }
+  }
+  Object.assign(purpose, basis);
   for (const field of ['title', 'pii_types', 'retention_text', 'ropa_activity']) {
     if (body[field] !== undefined) purpose[field] = body[field];
   }
@@ -96,7 +119,8 @@ function lintContext(screen) {
     if (notice.application_id === screen.application_id && notice.version > 0) publishedNoticeIds.add(notice.id);
   }
   const hasPrefcenter = db.screens.some((candidate) => candidate.application_id === screen.application_id
-    && candidate.widget_type === 'prefcenter' && candidate.status === 'published');
+    && candidate.widget_type === 'prefcenter'
+    && (candidate.status === 'published' || (screen.group_id && candidate.group_id === screen.group_id)));
   return {
     design: normalizeDesign(screen.design),
     grievance: db.organization.grievance_contact,
@@ -123,6 +147,20 @@ function linkNotices(screen) {
 function groupOf(screen) {
   if (!screen.group_id) return [screen];
   return db.screens.filter((candidate) => candidate.group_id === screen.group_id && candidate.status !== 'archived');
+}
+
+// What a banner and its preference centre share: an edit, translation or
+// approval of one is the other's too, so the pair always goes live together.
+const SHARED_FIELDS = [
+  'name', 'branding', 'template_key', 'design', 'languages', 'purpose_blocks', 'translations',
+  'status', 'approval', 'has_unpublished_changes', 'updated_on'
+];
+
+function syncGroup(screen) {
+  for (const member of groupOf(screen)) {
+    if (member === screen) continue;
+    for (const field of SHARED_FIELDS) member[field] = JSON.parse(JSON.stringify(screen[field]));
+  }
 }
 
 // A change to a screen that went through approval needs a new approval.
@@ -169,7 +207,7 @@ function newScreen(body, widgetType, groupId) {
     name: body.name || [{ en: 'New consent screen' }],
     widget_type: widgetType,
     group_id: groupId,
-    branding: body.branding || { accent_hex: null, logo_url: null },
+    branding: { accent_hex: null, logo_url: null, launcher: { show: true, position: 'bottom-right' }, ...(body.branding || {}) },
     template_key: body.template_key || 'default',
     design: normalizeDesign(body.design || null),
     languages: { en: true, ...(body.languages || {}) },
@@ -190,8 +228,9 @@ function newScreen(body, widgetType, groupId) {
 }
 
 route('POST', '/consent-screens', ({ body }) => {
-  let widgetTypes = Array.isArray(body.widget_types) && body.widget_types.length ? body.widget_types : [body.widget_type || 'modal'];
-  widgetTypes = WIDGET_ORDER.filter((type) => widgetTypes.includes(type));
+  const asked = Array.isArray(body.widget_types) && body.widget_types.length ? body.widget_types : [body.widget_type || 'banner'];
+  const widgetTypes = WIDGET_TYPES.filter((type) => asked.includes(type));
+  if (widgetTypes.length === 0) return fail(400, 'VALIDATION_ERROR', 'A consent screen is a banner or a preference centre');
   const groupId = widgetTypes.length > 1 ? newId('group') : null;
   const screens = widgetTypes.map((type) => newScreen(body, type, groupId));
   for (const screen of screens) db.screens.push(screen);
@@ -211,7 +250,6 @@ route('PATCH', '/consent-screens/:id', ({ params, body }) => {
     const others = screen.name.filter((entry) => entry && !('en' in entry));
     screen.name = [englishEntry || { en: englishName(screen) }, ...others];
   }
-  if (body.widget_type) screen.widget_type = body.widget_type;
   if (body.branding) screen.branding = { ...screen.branding, ...body.branding };
   if (body.template_key) screen.template_key = body.template_key;
   if (body.design) screen.design = normalizeDesign(body.design);
@@ -231,6 +269,7 @@ route('PATCH', '/consent-screens/:id', ({ params, body }) => {
   resetApproval(screen);
   if (screen.status === 'published') screen.has_unpublished_changes = true;
   screen.updated_on = new Date().toISOString();
+  syncGroup(screen);
   return ok({ ...screen });
 });
 
@@ -279,6 +318,7 @@ route('POST', '/consent-screens/:id/translate', ({ params, body }) => {
     };
     translated.push(language);
   }
+  syncGroup(screen);
   if (translated.length) recordAudit('screen.translated', 'consent_screens', screen.display_id, null, { languages: translated });
   return ok({ ...screen, translated, failures });
 });
@@ -295,6 +335,7 @@ route('PATCH', '/consent-screens/:id/translations/:language', ({ params, body })
     }
   }
   screen.translations[language] = { ...(screen.translations[language] || {}), status: 'draft', edited_by_human: true };
+  syncGroup(screen);
   return ok({ ...screen });
 });
 
@@ -303,6 +344,7 @@ route('POST', '/consent-screens/:id/translations/:language/approve', ({ params }
   if (!screen) return notFound('Consent screen');
   const now = new Date().toISOString();
   screen.translations[params.language] = { ...(screen.translations[params.language] || {}), status: 'approved', approved_at: now, approved_by: DEMO_USER.id };
+  syncGroup(screen);
   return ok({ ...screen });
 });
 
@@ -341,6 +383,7 @@ route('POST', '/consent-screens/:id/request-approval', ({ params }) => {
     requested_by_name: DEMO_USER.name, approved_by: null, approved_at: null, approved_by_name: null, self_approved: false
   };
   if (screen.status === 'draft') screen.status = 'pending_approval';
+  syncGroup(screen);
   recordAudit('screen.approval_requested', 'consent_screens', screen.display_id, null, null);
   return ok({ ...screen });
 });
@@ -355,6 +398,7 @@ route('POST', '/consent-screens/:id/approve', ({ params }) => {
     approved_by_name: DEMO_USER.name, self_approved: false
   };
   if (screen.status === 'pending_approval') screen.status = 'approved';
+  syncGroup(screen);
   recordAudit('screen.approved', 'consent_screens', screen.display_id, null, null);
   return ok({ ...screen });
 });
@@ -442,6 +486,27 @@ route('GET', '/consent/principals/:id/history', ({ params }) => {
   return history ? ok(history) : notFound('Person');
 });
 
-route('GET', '/consent/purposes/:key/principals', ({ params, query }) => ok(purposePrincipals(applicationIdOf(query), params.key)));
+route('GET', '/consent/principals/:id/receipt', ({ params }) => {
+  const text = principalReceipt(params.id);
+  return text ? { status: 200, body: text, headers: { 'content-type': 'text/plain' } } : notFound('Person');
+});
 
-route('GET', '/consent/pii/:code/principals', ({ params, query }) => ok(piiPrincipals(applicationIdOf(query), params.code)));
+// "Record a decision" in the Consent vault: consent given or withdrawn by phone or on paper.
+route('POST', '/consent/admin-event', ({ body }) => {
+  const principal = db.principals.find((candidate) => candidate.id === body.principal_id);
+  if (!principal) return notFound('Person');
+  const known = db.purposes.some((purpose) => purpose.application_id === principal.application_id && purpose.key === body.purpose_key);
+  if (!known) return fail(400, 'VALIDATION_ERROR', "This purpose does not belong to the person's application");
+  if (!['accepted', 'withdrawn'].includes(body.decision)) return fail(400, 'VALIDATION_ERROR', 'Choose accepted or withdrawn');
+  if (!String(body.note || '').trim()) return fail(400, 'VALIDATION_ERROR', 'Write why this decision is being recorded');
+  principal.events.push({
+    purpose_key: body.purpose_key, decision: body.decision, occurred_at: new Date().toISOString(),
+    screen_id: null, screen_version: null, channel: 'admin', language: 'en'
+  });
+  recordAudit('consent.admin_event', 'consent_events', principal.external_user_id, null, { purpose_key: body.purpose_key, decision: body.decision, note: body.note.trim() });
+  return created({ ok: true });
+});
+
+route('GET', '/consent/purposes/:key/principals', ({ params, query }) => ok(purposePrincipals(applicationIdOf(query), params.key, query)));
+
+route('GET', '/consent/pii/:code/principals', ({ params, query }) => ok(piiPrincipals(applicationIdOf(query), params.code, query)));

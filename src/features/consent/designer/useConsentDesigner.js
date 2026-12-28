@@ -7,7 +7,6 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useStableHandlers } from '../../../hooks/useStableHandlers.js';
 import { SCHEDULED_LANGUAGES } from '../../../fixtures/languages.js';
-import { normalizePurposeKey } from '../../../lib/purposeKey.js';
 import { lintScreen, blockingProblems } from '../../../lib/screenLint.js';
 import { normalizeDesign } from '../../../lib/screenDesign.js';
 import { permissionsOf } from '../../../lib/permissions.js';
@@ -16,7 +15,7 @@ import { publishProgress } from '../publishProgress.js';
 import { useScreenActions } from './useScreenActions.js';
 import { plainCheck } from './checkWording.js';
 import {
-  WIDGET_API, apiBody, groupScreens, inWidgetOrder, nextDisplayId, purposeBlockFrom,
+  WIDGET_API, addCandidates, apiBody, groupScreens, nextDisplayId, purposeBlockFrom,
   translationState, unsavedScreen
 } from './screenModel.js';
 
@@ -44,7 +43,7 @@ export function useConsentDesigner(pageData, data) {
     const members = editing?.group_id ? groupScreens(allScreens, editing.group_id) : [];
     return { screen: editing, groupMembers: members };
   }, [allScreens, selectedKey]);
-  // The widget types this screen covers: ticked on a new screen, or its group's.
+  // The widget types this screen covers: a new screen's pair, or its group's.
   const screenTypes = useMemo(
     () => screen?.widgets || (groupMembers.length > 1 ? groupMembers.map((s) => s.widget) : [screen?.widget].filter(Boolean)),
     [screen, groupMembers]
@@ -122,13 +121,6 @@ export function useConsentDesigner(pageData, data) {
     setAddChoices([]);
   }
 
-  // The widget types ticked on a new screen; one always stays ticked.
-  function chooseWidgetTypes(labels) {
-    if (!screen?.widgets || labels.length === 0) return;
-    const next = inWidgetOrder(labels);
-    editScreen({ widgets: next, widget: next[0] });
-  }
-
   function removePurpose(key) {
     if (!screen) return;
     editScreen({ purposes: screen.purposes.filter((p) => p.key !== key) });
@@ -191,22 +183,12 @@ export function useConsentDesigner(pageData, data) {
   const checks = useMemo(() => lintResults.filter((r) => !(r.id === 'C16' && !r.pass)), [lintResults]);
   const lintBlockers = useMemo(() => blockingProblems(lintResults), [lintResults]);
 
-  // Add purpose: the application's own purposes, grouped by whether a
-  // published notice exists. A retired purpose is not offered (2026-11-27).
+  // Add purpose (screenModel.addCandidates): legitimate uses are not offered.
   const screenPurposes = screen?.purposes;
-  const { candidates, withNotice, withoutNotice } = useMemo(() => {
-    const onScreen = new Set((screenPurposes || []).map((p) => normalizePurposeKey(p.key)));
-    const offered = purposes
-      .filter((p) => p.status !== 'retired')
-      .map((p) => ({ key: p.key, title: p.title || p.key }))
-      .filter((c) => !onScreen.has(normalizePurposeKey(c.key)));
-    const hasPublishedNotice = (c) => (noticeByPurpose[normalizePurposeKey(c.key)]?.version || 0) > 0;
-    return {
-      candidates: offered,
-      withNotice: offered.filter(hasPublishedNotice),
-      withoutNotice: offered.filter((c) => !hasPublishedNotice(c))
-    };
-  }, [screenPurposes, purposes, noticeByPurpose]);
+  const { candidates, withNotice, withoutNotice, legitimateUses } = useMemo(
+    () => addCandidates({ purposes, screenPurposes, noticeByPurpose }),
+    [screenPurposes, purposes, noticeByPurpose]
+  );
   // Only ticks that can still be added count (one may have been added since).
   const addKeys = useMemo(
     () => addChoices.filter((key) => withNotice.some((c) => c.key === key)),
@@ -260,16 +242,16 @@ export function useConsentDesigner(pageData, data) {
   // memoised part (a purpose card) is not drawn again just because the
   // designer re-rendered (2026-12-08). They still act on the latest screen.
   const edits = useStableHandlers({
-    editScreen, addUnsavedScreen, addPurposes, chooseWidgetTypes, removePurpose, addItem, toggleItem
+    editScreen, addUnsavedScreen, addPurposes, removePurpose, addItem, toggleItem
   });
 
   return {
     ...data,
     allScreens, screen, groupMembers, screenTypes, chosenLanguages, otherLanguages,
     languagesDone, languagesStale, run, translating,
-    previewLanguage, setPreviewLang, shownWidget, setPreviewWidget, widgetKind: WIDGET_API[shownWidget] || 'modal', design,
+    previewLanguage, setPreviewLang, shownWidget, setPreviewWidget, widgetKind: WIDGET_API[shownWidget] || 'banner', design,
     checks, lintBlockers, progress, nothingToPublish,
-    candidates, withNotice, withoutNotice, addKeys, setAddChoices,
+    candidates, withNotice, withoutNotice, legitimateUses, addKeys, setAddChoices,
     ...edits,
     ...actions
   };

@@ -15,6 +15,11 @@
 // speaker's review (docs/redesign-notes/consent-experience.md). {count} and
 // {total} are filled in by the widget.
 //
+// The words from more_info to new_tab (2026-12-22: policy documents and the
+// "uses without consent" list) came from Sarvam AI through
+// scripts/add-widget-words-2026-12-22.mjs; outside English they await a
+// native speaker's review too.
+//
 // Kept identical in server/src/constants/ and web/src/lib/ — a parity test
 // checks.
 
@@ -56,7 +61,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'Your data will no longer be used for:',
     confirm_after: 'You can give your consent again at any time.',
     confirm_withdraw: 'Withdraw consent',
-    confirm_keep: 'Keep consent'
+    confirm_keep: 'Keep consent',
+    more_info: 'More information',
+    back: 'Back',
+    without_consent: 'Uses without consent',
+    without_consent_text: 'We also use some of your data without asking, because the law allows it (DPDP Act, Section 7). There is nothing to switch on or off here.',
+    allowed_by_law: 'Allowed by law',
+    document_failed: 'Could not open this document. Please try again.',
+    new_tab: 'opens in a new tab'
   },
   as: {
     agree: 'মই নিৰ্বাচিত উদ্দেশ্যসমূহৰ সৈতে একমত',
@@ -95,7 +107,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'আপোনাৰ তথ্য এইবোৰৰ বাবে আৰু ব্যৱহাৰ কৰা নহ’ব:',
     confirm_after: 'আপুনি যিকোনো সময়তে পুনৰ সন্মতি দিব পাৰে।',
     confirm_withdraw: 'সন্মতি প্ৰত্যাহাৰ কৰক',
-    confirm_keep: 'সন্মতি বজাই ৰাখক'
+    confirm_keep: 'সন্মতি বজাই ৰাখক',
+    more_info: 'অধিক তথ্য',
+    back: 'পিছলৈ ঘূৰি যাওক',
+    without_consent: 'অনুমতি অবিহনে ব্যৱহাৰ',
+    without_consent_text: 'আমি আপোনাৰ কিছুমান তথ্য সোধা অবিহনেও ব্যৱহাৰ কৰোঁ, কাৰণ আইনে ইয়াৰ অনুমতি দিয়ে (DPDP আইন, ধাৰা 7)। ইয়াত অন বা অফ কৰিবলৈ একো নাই।',
+    allowed_by_law: 'আইনৰ দ্বাৰা অনুমোদিত',
+    document_failed: 'এই নথিখন খুলিব পৰা নগ’ল। অনুগ্ৰহ কৰি পুনৰ চেষ্টা কৰক।',
+    new_tab: 'নতুন টেবত খুলিব'
   },
   bn: {
     agree: 'আমি নির্বাচিত উদ্দেশ্যে সম্মত',
@@ -134,7 +153,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'আপনার ডেটা আর এগুলির জন্য ব্যবহার করা হবে না:',
     confirm_after: 'আপনি যেকোনো সময় আবার সম্মতি দিতে পারেন।',
     confirm_withdraw: 'সম্মতি প্রত্যাহার করুন',
-    confirm_keep: 'সম্মতি বজায় রাখুন'
+    confirm_keep: 'সম্মতি বজায় রাখুন',
+    more_info: 'আরও তথ্য',
+    back: 'পেছনে যান',
+    without_consent: 'সম্মতি ছাড়া ব্যবহার',
+    without_consent_text: 'আইন অনুযায়ী (ডিপিডিপি আইন, ধারা 7) আমরা আপনার কিছু ডেটা না জিজ্ঞাসা করেই ব্যবহার করি। এখানে চালু বা বন্ধ করার কিছু নেই।',
+    allowed_by_law: 'আইন দ্বারা অনুমোদিত',
+    document_failed: 'এই নথিটি খোলা যায়নি। আবার চেষ্টা করুন।',
+    new_tab: 'নতুন ট্যাবে খোলে'
   },
   brx: {
     agree: 'आं सायख\'जानाय थांखिफोरखौ गनायो',
@@ -173,7 +199,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'नोंथांनि डाटाखौ बेफोरनि थाखाय आरो बाहायनाय जाया:',
     confirm_after: 'नों जेब्लाबो फिन गनायथि होनो हागोन।',
     confirm_withdraw: 'गनायथि खारि हो',
-    confirm_keep: 'गनायथि दोन'
+    confirm_keep: 'गनायथि दोन',
+    more_info: 'बांसिन खौरां',
+    back: 'फिन',
+    without_consent: 'गनायथि गैयालासे बाहायनाय',
+    without_consent_text: 'जों नोंनि माखासे खौरांफोरखौ सोंङालासेबो बाहायो, मानोना आयेना बेखौ गनायथि होयो (डि.पि.डि.पि. आयेन, खोन्दो 7)। बेयाव अन खालामनो एबा अफ खालामनो जेबो गैया।',
+    allowed_by_law: 'आयेनजों गनायथि होनाय',
+    document_failed: 'बे लिरथाइखौ खेवनो हायाखिसै। अननानै फिन खेबसे नाजाफिन।',
+    new_tab: 'गोदान टेबआव खेवजायो'
   },
   doi: {
     agree: 'में चुने गेदे मकसदें कन्नै सैह्‌मत आं',
@@ -212,7 +245,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'तुंʼदा डेटा हून इंʼदे आस्तै नेईं बरतेआ जाग:',
     confirm_after: 'तुस कुसै बी बेल्लै फ्ही सैह्‌मती देई सकदे ओ।',
     confirm_withdraw: 'सैह्‌मती पैसे लैओ',
-    confirm_keep: 'सैह्‌मती बनाई रक्खो'
+    confirm_keep: 'सैह्‌मती बनाई रक्खो',
+    more_info: 'होर जानकारी',
+    back: 'पिछला',
+    without_consent: 'बिना इजाजत बरतून',
+    without_consent_text: 'अस तुंदे किश डेटा दा बरतून बगैर पुच्छे बी करदे आं, की जे कानून इसदी इजाजत दिंदा ऐ (डीपीडीपी ऐक्ट, धारा 7)। इत्थै चालू जां बंद करने आस्तै किश नेईं ऐ।',
+    allowed_by_law: 'कानून राहें मंजूर',
+    document_failed: 'एह्‌ दस्तावेज नेईं खुल्ली सकेआ। कृपा करियै परतियै कोशश करो।',
+    new_tab: 'नमें टैब च खुल्हदा ऐ'
   },
   gu: {
     agree: 'હું પસંદ કરેલા હેતુઓ સાથે સંમત છું',
@@ -251,7 +291,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'તમારા ડેટાનો હવે આ માટે ઉપયોગ થશે નહીં:',
     confirm_after: 'તમે કોઈપણ સમયે ફરીથી સંમતિ આપી શકો છો.',
     confirm_withdraw: 'સંમતિ પાછી ખેંચો',
-    confirm_keep: 'સંમતિ ચાલુ રાખો'
+    confirm_keep: 'સંમતિ ચાલુ રાખો',
+    more_info: 'વધુ માહિતી',
+    back: 'પાછા',
+    without_consent: 'સંમતિ વિના ઉપયોગો',
+    without_consent_text: 'અમે તમારી કેટલીક માહિતી પૂછ્યા વિના પણ વાપરીએ છીએ, કારણ કે કાયદો તેની મંજૂરી આપે છે (DPDP એક્ટ, કલમ 7). અહીં ચાલુ કે બંધ કરવા જેવું કંઈ નથી.',
+    allowed_by_law: 'કાયદા દ્વારા માન્ય',
+    document_failed: 'આ દસ્તાવેજ ખોલી શકાયો નથી. કૃપા કરીને ફરી પ્રયાસ કરો.',
+    new_tab: 'નવી ટેબમાં ખુલે છે'
   },
   hi: {
     agree: 'मैं चुने गए उद्देश्यों के लिए सहमत हूँ',
@@ -290,7 +337,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'आपका डेटा अब इनके लिए इस्तेमाल नहीं होगा:',
     confirm_after: 'आप कभी भी फिर से सहमति दे सकते हैं।',
     confirm_withdraw: 'सहमति वापस लें',
-    confirm_keep: 'सहमति बनाए रखें'
+    confirm_keep: 'सहमति बनाए रखें',
+    more_info: 'अधिक जानकारी',
+    back: 'वापस',
+    without_consent: 'बिना सहमति के उपयोग',
+    without_consent_text: 'हम आपकी कुछ जानकारी बिना पूछे भी इस्तेमाल करते हैं, क्योंकि कानून इसकी अनुमति देता है (डीपीडीपी अधिनियम, धारा 7)। यहाँ चालू या बंद करने के लिए कुछ भी नहीं है।',
+    allowed_by_law: 'कानून द्वारा अनुमत',
+    document_failed: 'यह दस्तावेज़ नहीं खुल सका। कृपया फिर से प्रयास करें।',
+    new_tab: 'एक नए टैब में खुलता है'
   },
   kn: {
     agree: 'ಆಯ್ಕೆಮಾಡಿದ ಉದ್ದೇಶಗಳಿಗೆ ನಾನು ಒಪ್ಪುತ್ತೇನೆ',
@@ -329,7 +383,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'ನಿಮ್ಮ ಡೇಟಾವನ್ನು ಇನ್ನು ಮುಂದೆ ಇವುಗಳಿಗೆ ಬಳಸಲಾಗುವುದಿಲ್ಲ:',
     confirm_after: 'ನೀವು ಯಾವಾಗ ಬೇಕಾದರೂ ಮತ್ತೆ ಸಮ್ಮತಿ ನೀಡಬಹುದು.',
     confirm_withdraw: 'ಸಮ್ಮತಿ ಹಿಂಪಡೆಯಿರಿ',
-    confirm_keep: 'ಸಮ್ಮತಿ ಮುಂದುವರಿಸಿ'
+    confirm_keep: 'ಸಮ್ಮತಿ ಮುಂದುವರಿಸಿ',
+    more_info: 'ಹೆಚ್ಚಿನ ಮಾಹಿತಿ',
+    back: 'ಹಿಂದಕ್ಕೆ',
+    without_consent: 'ಸಮ್ಮತಿಯಿಲ್ಲದೆ ಬಳಕೆಗಳು',
+    without_consent_text: 'ಕಾನೂನು ಅನುಮತಿಸುವುದರಿಂದ ನಿಮ್ಮ ಕೆಲವು ಡೇಟಾವನ್ನು ಕೇಳದೆ ಬಳಸುತ್ತೇವೆ (DPDP ಕಾಯಿದೆ, ಸೆಕ್ಷನ್ 7). ಇಲ್ಲಿ ಆನ್ ಅಥವಾ ಆಫ್ ಮಾಡಲು ಏನೂ ಇಲ್ಲ.',
+    allowed_by_law: 'ಕಾನೂನಿನಿಂದ ಅನುಮತಿಸಲಾಗಿದೆ',
+    document_failed: 'ಈ ಡಾಕ್ಯುಮೆಂಟ್ ತೆರೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    new_tab: 'ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ'
   },
   ks: {
     agree: 'بہٕ چھس منتخب مقصدن سۭتۍ متفق',
@@ -368,7 +429,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'تُہنٛد ڈیٹا ییٚہِ نہٕ یِمن کامن خٲطرٕ ورتاونہٕ:',
     confirm_after: 'تۄہہِ ہیٚکِو کُنہِ تہِ وَقتہٕ دوبارٕ رضامندی دِتھ۔',
     confirm_withdraw: 'رضامندی واپس نِیِو',
-    confirm_keep: 'رضامندی تھٲوِو'
+    confirm_keep: 'رضامندی تھٲوِو',
+    more_info: 'زیٛادٕ مٲلوٗمات',
+    back: 'پَتہٕ',
+    without_consent: 'بغیر رٲضِہِ کَرنہٕ اِستعمال',
+    without_consent_text: 'أسۍ چھِ تُہُنٛد کیٚنٛہہ ڈاٹا بَغیر پٕرٛژھنہٕ تہِ اِستعمال کَران، کِیاہ کہِ قانوٗن چھُ اَتھ اِجازت دِوان (ڈی پی ڈی پی ایکٹ، سیکشن 7)۔ یَتھ چھُنہٕ کانٛہہ تہِ چیٖز آن یا آف کَرنٕچ ضروٗرت۔',
+    allowed_by_law: 'قانوٗنَن دٔسۍ اِجازت دِنہٕ آمُت',
+    document_failed: 'یہِ دَستاویٖز ہیٚکہِ نہٕ کھولِتھ۔ مہربٲنی کٔرِتھ کٔرِو دوبارٕ کوٗشِش۔',
+    new_tab: 'اَکھ نوٚو ٹیبَس منٛز چھُ کھولان'
   },
   kok: {
     agree: 'हांव वेंचून काडिल्ल्या उद्देशांक मान्यताय दितां',
@@ -407,7 +475,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'तुमचो डेटा हांचे खातीर आतां वापरचो ना:',
     confirm_after: 'तुमी खंयच्याय वेळार परत मान्यताय दिवंक शकतात.',
     confirm_withdraw: 'मान्यताय फाटीं घेयात',
-    confirm_keep: 'मान्यताय दवरात'
+    confirm_keep: 'मान्यताय दवरात',
+    more_info: 'चड म्हायती',
+    back: 'फाटीक',
+    without_consent: 'परवानगी बगर वापर',
+    without_consent_text: 'आमी तुमचो कांय डेटा विचारिनासतना वापरतात, कारण कायद्यान ताका परवानगी दिल्या (डी.पी.डी.पी. कायदो, कलम 7). हांगा चालू करपाक वा बंद करपाक कांयच ना.',
+    allowed_by_law: 'कायद्यान परवानगी मेळ्ळ्या',
+    document_failed: 'हें दस्तऐवज उगडूंक शकलें ना. कृपया परत यत्न करात.',
+    new_tab: 'नव्या टॅबांत उगडटा'
   },
   mai: {
     agree: 'हम चुनल गेल उद्देश्यसभ सँ सहमत छी',
@@ -446,7 +521,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'अहाँक डेटा आब एहि लेल उपयोग नहि होएत:',
     confirm_after: 'अहाँ कखनो फेरसँ सहमति दऽ सकैत छी।',
     confirm_withdraw: 'सहमति वापस लिअ',
-    confirm_keep: 'सहमति बनौने राखू'
+    confirm_keep: 'सहमति बनौने राखू',
+    more_info: 'अधिक जानकारी',
+    back: 'पिछला',
+    without_consent: 'बिना सहमति के उपयोग',
+    without_consent_text: 'हम अहाँक किछु डेटा बिना पुछने सेहो उपयोग करैत छी, किएक कि कानून एकर अनुमति दैत अछि (डीपीडीपी अधिनियम, धारा 7)। एतय चालू या बंद करबाक लेल किछु नहि अछि।',
+    allowed_by_law: 'कानून द्वारा अनुमत',
+    document_failed: 'ई दस्तावेज नहि खुलल। कृपया फेर प्रयास करू।',
+    new_tab: 'एकटा नव टैब मे खुलैत अछि'
   },
   ml: {
     agree: 'തിരഞ്ഞെടുത്ത ആവശ്യങ്ങൾ ഞാൻ അംഗീകരിക്കുന്നു',
@@ -485,7 +567,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'നിങ്ങളുടെ ഡാറ്റ ഇനി ഇവയ്ക്കായി ഉപയോഗിക്കില്ല:',
     confirm_after: 'നിങ്ങൾക്ക് എപ്പോൾ വേണമെങ്കിലും വീണ്ടും സമ്മതം നൽകാം.',
     confirm_withdraw: 'സമ്മതം പിൻവലിക്കുക',
-    confirm_keep: 'സമ്മതം നിലനിർത്തുക'
+    confirm_keep: 'സമ്മതം നിലനിർത്തുക',
+    more_info: 'കൂടുതൽ വിവരങ്ങൾ',
+    back: 'പുറകിലേക്ക്',
+    without_consent: 'അനുമതിയില്ലാത്ത ഉപയോഗങ്ങൾ',
+    without_consent_text: 'നിയമം അനുവദിക്കുന്നതിനാൽ (ഡിപിഡിപി ആക്ട്, സെക്ഷൻ 7) ചോദിക്കാതെ തന്നെ നിങ്ങളുടെ ചില ഡാറ്റ ഞങ്ങൾ ഉപയോഗിക്കുന്നു. ഇവിടെ ഓൺ ചെയ്യാനോ ഓഫ് ചെയ്യാനോ ഒന്നുമില്ല.',
+    allowed_by_law: 'നിയമം അനുവദനീയമാണ്',
+    document_failed: 'ഈ ഡോക്യുമെന്റ് തുറക്കാൻ കഴിഞ്ഞില്ല. വീണ്ടും ശ്രമിക്കുക.',
+    new_tab: 'പുതിയ ടാബിൽ തുറക്കുന്നു'
   },
   mni: {
     agree: 'ꯑꯩꯅ ꯈꯟꯒꯠꯂꯕ ꯄꯥꯟꯗꯝꯁꯤꯡ ꯑꯗꯨ ꯌꯥꯅꯩ',
@@ -524,7 +613,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'ꯅꯍꯥꯛꯀꯤ ꯗꯦꯇꯥ ꯃꯁꯤꯒꯤꯗꯃꯛ ꯑꯃꯨꯛ ꯍꯟꯅ ꯁꯤꯖꯤꯟꯅꯔꯣꯏ:',
     confirm_after: 'ꯅꯍꯥꯛꯅ ꯃꯇꯝ ꯑꯃꯠꯇꯗ ꯑꯃꯨꯛ ꯍꯟꯅ ꯑꯌꯥꯕ ꯄꯤꯕ ꯌꯥꯏ꯫',
     confirm_withdraw: 'ꯑꯌꯥꯕ ꯂꯧꯊꯣꯛꯄꯤꯌꯨ',
-    confirm_keep: 'ꯑꯌꯥꯕ ꯊꯝꯕꯤꯌꯨ'
+    confirm_keep: 'ꯑꯌꯥꯕ ꯊꯝꯕꯤꯌꯨ',
+    more_info: 'ꯃꯈꯥ ꯇꯥꯅ ꯈꯪꯅꯕꯒꯤꯗꯃꯛ',
+    back: 'ꯃꯇꯨꯡꯗ',
+    without_consent: 'ꯑꯌꯥꯕ ꯂꯩꯇꯅ ꯁꯤꯖꯤꯟꯅꯕ',
+    without_consent_text: 'ꯑꯩꯈꯣꯏꯅ ꯅꯍꯥꯛꯀꯤ ꯗꯦꯇꯥ ꯈꯔ ꯍꯪꯗꯅ ꯁꯤꯖꯤꯟꯅꯩ, ꯃꯔꯃꯗꯤ ꯀꯥꯡꯂꯣꯟꯅ ꯃꯁꯤ ꯌꯥꯍꯜꯂꯤ (ꯗꯤ.ꯄꯤ.ꯗꯤ.ꯄꯤ. ꯑꯦꯛꯠ, ꯁꯦꯛꯁꯟ 7)꯫ ꯃꯐꯝ ꯑꯁꯤꯗ ꯁ꯭ꯋꯤꯆ ꯑꯣꯟ ꯅꯠꯇ꯭ꯔꯒ ꯑꯣꯐ ꯇꯧꯅꯕ ꯀꯔꯤꯃꯠꯇ ꯂꯩꯇꯦ꯫',
+    allowed_by_law: 'ꯀꯥꯡꯂꯣꯟꯅ ꯌꯥꯍꯜꯂꯤ',
+    document_failed: 'ꯗꯣꯀ꯭ꯌꯨꯃꯦꯟꯠ ꯑꯁꯤ ꯍꯥꯡꯕ ꯉꯝꯗꯦ꯫ ꯑꯗꯣꯝꯅ ꯑꯃꯨꯛ ꯍꯟꯅ ꯍꯣꯠꯅꯕꯤꯌꯨ꯫',
+    new_tab: 'ꯑꯅꯧꯕ ꯇꯦꯕ ꯑꯃꯗ ꯍꯥꯡꯉꯤ'
   },
   mr: {
     agree: 'मी निवडलेल्या उद्देशांना सहमत आहे',
@@ -563,7 +659,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'तुमचा डेटा यापुढे यासाठी वापरला जाणार नाही:',
     confirm_after: 'तुम्ही कधीही पुन्हा संमती देऊ शकता.',
     confirm_withdraw: 'संमती मागे घ्या',
-    confirm_keep: 'संमती कायम ठेवा'
+    confirm_keep: 'संमती कायम ठेवा',
+    more_info: 'अधिक माहिती',
+    back: 'मागे जा',
+    without_consent: 'संमतीशिवाय वापर',
+    without_consent_text: 'आम्ही तुमचा काही डेटा न विचारता वापरतो, कारण कायदा त्याला परवानगी देतो (डीपीडीपी कायदा, कलम 7). येथे चालू किंवा बंद करण्यासाठी काही नाही.',
+    allowed_by_law: 'कायद्याने परवानगी आहे',
+    document_failed: 'हे डॉक्युमेंट उघडता आले नाही. कृपया पुन्हा प्रयत्न करा.',
+    new_tab: 'नवीन टॅबमध्ये उघडते'
   },
   ne: {
     agree: 'म चयन गरिएका उद्देश्यहरूसँग सहमत छु',
@@ -602,7 +705,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'तपाईंको डेटा अब यिनका लागि प्रयोग गरिने छैन:',
     confirm_after: 'तपाईं जुनसुकै बेला फेरि सहमति दिन सक्नुहुन्छ।',
     confirm_withdraw: 'सहमति फिर्ता लिनुहोस्',
-    confirm_keep: 'सहमति कायम राख्नुहोस्'
+    confirm_keep: 'सहमति कायम राख्नुहोस्',
+    more_info: 'थप जानकारी',
+    back: 'पछाडि',
+    without_consent: 'सहमति बिना प्रयोगहरू',
+    without_consent_text: 'हामी तपाईंको केही डेटा सोध्दै नसोधी प्रयोग गर्छौं, किनकि कानूनले अनुमति दिन्छ (DPDP ऐन, धारा 7)। यहाँ स्विच अन वा अफ गर्ने केही छैन।',
+    allowed_by_law: 'कानूनद्वारा अनुमति प्राप्त',
+    document_failed: 'यो कागजात खोल्न सकिएन। कृपया फेरि प्रयास गर्नुहोस्।',
+    new_tab: 'नयाँ ट्याबमा खुल्छ'
   },
   or: {
     agree: 'ମୁଁ ମନୋନୀତ ଉଦ୍ଦେଶ୍ୟଗୁଡ଼ିକ ସହିତ ସହମତ ଅଟେ',
@@ -641,7 +751,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'ଆପଣଙ୍କ ଡାଟା ଆଉ ଏଗୁଡ଼ିକ ପାଇଁ ବ୍ୟବହାର ହେବ ନାହିଁ:',
     confirm_after: 'ଆପଣ ଯେକୌଣସି ସମୟରେ ପୁଣି ସହମତି ଦେଇପାରିବେ।',
     confirm_withdraw: 'ସହମତି ପ୍ରତ୍ୟାହାର କରନ୍ତୁ',
-    confirm_keep: 'ସହମତି ବଜାୟ ରଖନ୍ତୁ'
+    confirm_keep: 'ସହମତି ବଜାୟ ରଖନ୍ତୁ',
+    more_info: 'ଅଧିକ ସୂଚନା',
+    back: 'ପଛକୁ',
+    without_consent: 'ବିନା ସମ୍ମତିରେ ବ୍ୟବହାର',
+    without_consent_text: 'ଆମେ ଆପଣଙ୍କର କିଛି ତଥ୍ୟ ବିନା ପଚାରି ବ୍ୟବହାର କରୁ, କାରଣ ଆଇନ ଏହାକୁ ଅନୁମତି ଦିଏ (DPDP ଆଇନ, ଧାରା 7)। ଏଠାରେ କିଛି ଅନ୍ କିମ୍ବା ଅଫ୍ କରିବାର ନାହିଁ।',
+    allowed_by_law: 'ଆଇନ ଦ୍ୱାରା ଅନୁମତିପ୍ରାପ୍ତ',
+    document_failed: 'ଏହି ଡକ୍ୟୁମେଣ୍ଟ ଖୋଲିବାରେ ଅସମର୍ଥ। ଦୟାକରି ପୁନର୍ବାର ଚେଷ୍ଟା କରନ୍ତୁ।',
+    new_tab: 'ଏକ ନୂତନ ଟ୍ୟାବରେ ଖୋଲିବ'
   },
   pa: {
     agree: 'ਮੈਂ ਚੁਣੇ ਹੋਏ ਮਕਸਦਾਂ ਨਾਲ ਸਹਿਮਤ ਹਾਂ',
@@ -680,7 +797,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'ਤੁਹਾਡਾ ਡਾਟਾ ਹੁਣ ਇਨ੍ਹਾਂ ਲਈ ਨਹੀਂ ਵਰਤਿਆ ਜਾਵੇਗਾ:',
     confirm_after: 'ਤੁਸੀਂ ਕਿਸੇ ਵੀ ਸਮੇਂ ਦੁਬਾਰਾ ਸਹਿਮਤੀ ਦੇ ਸਕਦੇ ਹੋ।',
     confirm_withdraw: 'ਸਹਿਮਤੀ ਵਾਪਸ ਲਓ',
-    confirm_keep: 'ਸਹਿਮਤੀ ਬਣਾਈ ਰੱਖੋ'
+    confirm_keep: 'ਸਹਿਮਤੀ ਬਣਾਈ ਰੱਖੋ',
+    more_info: 'ਹੋਰ ਜਾਣਕਾਰੀ',
+    back: 'ਵਾਪਸ',
+    without_consent: 'ਬਿਨਾਂ ਸਹਿਮਤੀ ਦੇ ਵਰਤੋਂ',
+    without_consent_text: 'ਅਸੀਂ ਤੁਹਾਡੇ ਕੁਝ ਡੇਟਾ ਨੂੰ ਬਿਨਾਂ ਪੁੱਛੇ ਵੀ ਵਰਤਦੇ ਹਾਂ, ਕਿਉਂਕਿ ਕਾਨੂੰਨ ਇਸਦੀ ਇਜਾਜ਼ਤ ਦਿੰਦਾ ਹੈ (ਡੀਪੀਡੀਪੀ ਐਕਟ, ਸੈਕਸ਼ਨ 7)। ਇੱਥੇ ਚਾਲੂ ਜਾਂ ਬੰਦ ਕਰਨ ਲਈ ਕੁਝ ਨਹੀਂ ਹੈ।',
+    allowed_by_law: 'ਕਾਨੂੰਨ ਦੁਆਰਾ ਇਜਾਜ਼ਤ ਹੈ',
+    document_failed: 'ਇਹ ਦਸਤਾਵੇਜ਼ ਨਹੀਂ ਖੁੱਲ੍ਹ ਸਕਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
+    new_tab: 'ਇੱਕ ਨਵੀਂ ਟੈਬ ਵਿੱਚ ਖੁੱਲ੍ਹਦਾ ਹੈ'
   },
   sa: {
     agree: 'अहं चयनितार्थेषु सहमतः अस्मि',
@@ -719,7 +843,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'भवतः दत्तांशः इतः परम् एतेषां कृते न उपयुज्यते:',
     confirm_after: 'भवान् कदापि पुनः सम्मतिं दातुं शक्नोति।',
     confirm_withdraw: 'सम्मतिं प्रत्याहरतु',
-    confirm_keep: 'सम्मतिं रक्षतु'
+    confirm_keep: 'सम्मतिं रक्षतु',
+    more_info: 'अधिकजानकारी',
+    back: 'पृष्ठम्',
+    without_consent: 'अनुमत्या विना उपयोगः',
+    without_consent_text: 'वयं भवत्याः कानिचन दत्तानि विना पृच्छ्यैव उपयुञ्ज्महे, यतो हि विधिः अनुमतिं ददाति (डी.पी.डी.पी. अधिनियमः, धारा 7)। अत्र किमपि चालयितुं वा निवारयितुं वा नास्ति।',
+    allowed_by_law: 'विधिना अनुमतम्',
+    document_failed: 'इदं प्रलेखं उद्घाटयितुं न शक्यते। कृपया पुनः प्रयत्नं कुर्वन्तु।',
+    new_tab: 'नवीनपट्टके उद्घाटयति'
   },
   sat: {
     agree: 'ᱤᱧ ᱵᱟᱪᱷᱟᱣ ᱟᱠᱟᱱ ᱡᱚᱥ ᱠᱚ ᱥᱟᱶ ᱤᱧ ᱨᱟᱹᱡᱤᱜ ᱠᱟᱱᱟ',
@@ -758,7 +889,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'ᱟᱢᱟᱜ ᱰᱟᱴᱟ ᱱᱚᱶᱟ ᱠᱚ ᱞᱟᱹᱜᱤᱫ ᱟᱨ ᱵᱟᱝ ᱵᱮᱵᱷᱟᱨᱚᱜᱟ:',
     confirm_after: 'ᱟᱢ ᱡᱟᱦᱟᱸ ᱚᱠᱛᱚ ᱦᱚᱸ ᱫᱚᱦᱲᱟ ᱨᱟᱹᱡᱤ ᱮᱢ ᱫᱟᱲᱮᱭᱟᱜ ᱟᱢ ᱾',
     confirm_withdraw: 'ᱨᱟᱹᱡᱤ ᱚᱪᱚᱜ ᱢᱮ',
-    confirm_keep: 'ᱨᱟᱹᱡᱤ ᱫᱚᱦᱚ ᱢᱮ'
+    confirm_keep: 'ᱨᱟᱹᱡᱤ ᱫᱚᱦᱚ ᱢᱮ',
+    more_info: 'ᱟᱨᱦᱚᱸ ᱛᱮᱛᱮᱫ',
+    back: 'ᱛᱟᱭᱚᱢ ᱥᱮᱡᱽ',
+    without_consent: 'ᱵᱟᱝ ᱨᱟᱹᱡᱤ ᱠᱟᱛᱮᱫ ᱵᱮᱵᱷᱟᱨ',
+    without_consent_text: 'ᱟᱞᱮ ᱫᱚ ᱟᱢᱟᱜ ᱠᱤᱪᱷᱩ ᱰᱟᱴᱟ ᱵᱟᱝ ᱠᱩᱞᱤ ᱠᱟᱛᱮᱫ ᱦᱚᱸ ᱵᱮᱵᱷᱟᱨᱟ, ᱪᱮᱫᱟᱜ ᱥᱮ ᱠᱟᱹᱱᱩᱱ ᱫᱚ ᱚᱱᱟᱭ ᱟᱱᱩᱢᱚᱛᱤᱭᱟ (ᱰᱤᱯᱤᱰᱤᱯᱤ ᱮᱠᱴ, ᱥᱮᱠᱥᱚᱱ 7) ᱾ ᱱᱚᱸᱰᱮ ᱪᱮᱫ ᱦᱚᱸ ᱵᱟᱝ ᱢᱮᱱᱟᱜᱼᱟ ᱡᱟᱦᱟᱸ ᱫᱚ ᱪᱟᱞᱩ ᱥᱮ ᱵᱟᱝ ᱪᱟᱞᱩ ᱫᱟᱲᱮᱭᱟᱜᱼᱟ ᱾',
+    allowed_by_law: 'ᱠᱟᱹᱱᱩᱱ ᱫᱟᱨᱟᱭᱛᱮ ᱟᱱᱩᱢᱚᱛᱤ ᱢᱮᱱᱟᱜᱼᱟ',
+    document_failed: 'ᱱᱚᱣᱟ ᱰᱚᱠᱩᱢᱮᱱᱴ ᱫᱚ ᱵᱟᱝ ᱡᱷᱤᱞᱟᱹᱣ ᱫᱟᱲᱮᱭᱟᱜᱼᱟ ᱾ ᱫᱚᱭᱟ ᱠᱟᱛᱮᱫ ᱫᱚᱲᱦᱟᱛᱮ ᱠᱩᱨᱩᱢᱩᱴᱩᱭ ᱢᱮ ᱾',
+    new_tab: 'ᱱᱟᱣᱟ ᱴᱮᱵᱽ ᱨᱮ ᱡᱷᱤᱞᱟᱹᱣᱚᱜᱼᱟ'
   },
   sd: {
     agree: 'मां चूंडियल मक़्सदनि सां सहमत आहियां',
@@ -797,7 +935,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'तव्हांजो डेटा हाणे हिननि लाइ इस्तेमाल न थींदो:',
     confirm_after: 'तव्हां कंहिं बि वक़्त वरी रज़ामंदी डई सघो था।',
     confirm_withdraw: 'रज़ामंदी वापस वठो',
-    confirm_keep: 'रज़ामंदी क़ाइम रखो'
+    confirm_keep: 'रज़ामंदी क़ाइम रखो',
+    more_info: 'वधीक मालूमात',
+    back: 'पोइते',
+    without_consent: 'बिना इज़ाज़त जे इस्तिमाल',
+    without_consent_text: 'असां तव्हांजे कुझु डेटा खे पुछणु खां बि॒ना इस्तिमाल कयूं था, छो जो क़ानून इन जी इजाज़त ॾिए थो (डी.पी.डी.पी. एक्ट, सेक्शन 7). हिते चालू या बंद करणु जे लाइ कुझु बि कोन्हे।',
+    allowed_by_law: 'क़ानून जे लिहाज़ सां इजाज़त ॾिनल',
+    document_failed: 'इहो दस्तावेज़ु न खुली सघियो। मेहरबानी करे वरी कोशिश करियो।',
+    new_tab: 'हिकु नएं टैब में खुल्हंदो आहे'
   },
   ta: {
     agree: 'தேர்ந்தெடுக்கப்பட்ட நோக்கங்களுக்கு நான் ஒப்புக்கொள்கிறேன்',
@@ -836,7 +981,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'உங்கள் தரவு இனி இவற்றுக்குப் பயன்படுத்தப்படாது:',
     confirm_after: 'எப்போது வேண்டுமானாலும் மீண்டும் ஒப்புதல் அளிக்கலாம்.',
     confirm_withdraw: 'ஒப்புதலைத் திரும்பப் பெறு',
-    confirm_keep: 'ஒப்புதலைத் தொடரவும்'
+    confirm_keep: 'ஒப்புதலைத் தொடரவும்',
+    more_info: 'கூடுதல் தகவல்',
+    back: 'பின்செல்',
+    without_consent: 'சம்மதமில்லாமல் பயன்படுத்துதல்',
+    without_consent_text: 'சட்டம் அனுமதிப்பதால், உங்களுடைய சில தரவுகளை நாங்கள் கேட்காமலேயே பயன்படுத்துகிறோம் (DPDP சட்டம், பிரிவு 7). இங்கே ஆன் அல்லது ஆஃப் செய்ய எதுவும் இல்லை.',
+    allowed_by_law: 'சட்டத்தால் அனுமதிக்கப்பட்டது',
+    document_failed: 'இந்த ஆவணத்தைத் திறக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
+    new_tab: 'புதிய தாவலில் திறக்கிறது'
   },
   te: {
     agree: 'ఎంచుకున్న ప్రయోజనాలకు నేను అంగీకరిస్తున్నాను',
@@ -875,7 +1027,14 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'మీ డేటా ఇకపై వీటి కోసం ఉపయోగించబడదు:',
     confirm_after: 'మీరు ఎప్పుడైనా మళ్లీ సమ్మతి ఇవ్వవచ్చు.',
     confirm_withdraw: 'సమ్మతిని ఉపసంహరించండి',
-    confirm_keep: 'సమ్మతిని కొనసాగించండి'
+    confirm_keep: 'సమ్మతిని కొనసాగించండి',
+    more_info: 'మరింత సమాచారం',
+    back: 'వెనక్కి',
+    without_consent: 'సమ్మతి లేకుండా ఉపయోగాలు',
+    without_consent_text: 'చట్టం అనుమతిస్తే, మేము మీ డేటాను అడగకుండానే ఉపయోగిస్తాము (DPDP చట్టం, సెక్షన్ 7). ఇక్కడ ఆన్ లేదా ఆఫ్ చేయడానికి ఏమీ లేదు.',
+    allowed_by_law: 'చట్టం ద్వారా అనుమతించబడింది',
+    document_failed: 'ఈ పత్రాన్ని తెరవలేకపోయాను. దయచేసి మళ్ళీ ప్రయత్నించండి.',
+    new_tab: 'కొత్త ట్యాబ్‌లో తెరుచుకుంటుంది'
   },
   ur: {
     agree: 'میں منتخب کردہ مقاصد سے اتفاق کرتی ہوں',
@@ -914,6 +1073,13 @@ export const WIDGET_WORDS = Object.freeze({
     confirm_body: 'آپ کا ڈیٹا اب ان کے لیے استعمال نہیں ہوگا:',
     confirm_after: 'آپ کسی بھی وقت دوبارہ رضامندی دے سکتے ہیں۔',
     confirm_withdraw: 'رضامندی واپس لیں',
-    confirm_keep: 'رضامندی برقرار رکھیں'
+    confirm_keep: 'رضامندی برقرار رکھیں',
+    more_info: 'مزید معلومات',
+    back: 'واپس',
+    without_consent: 'بغیر رضامندی کے استعمال',
+    without_consent_text: 'ہم آپ کے کچھ ڈیٹا کو بغیر پوچھے بھی استعمال کرتے ہیں، کیونکہ قانون اس کی اجازت دیتا ہے (ڈی پی ڈی پی ایکٹ، سیکشن 7)۔ یہاں آن یا آف کرنے کے لیے کچھ نہیں ہے۔',
+    allowed_by_law: 'قانون کے ذریعے اجازت یافتہ',
+    document_failed: 'یہ دستاویز نہیں کھولی جا سکی۔ براہ کرم دوبارہ کوشش کریں۔',
+    new_tab: 'ایک نئے ٹیب میں کھلتا ہے'
   }
 });
