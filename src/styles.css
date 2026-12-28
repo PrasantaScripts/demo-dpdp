@@ -1,0 +1,43 @@
+/* Self-hosted fonts and design tokens (docs/DESIGN.md). No other origin is contacted. */
+@import './styles/fonts.css';
+@import './styles/tokens.css';
+@import './styles/base.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Hindi and Bengali (docs/DESIGN.md §4): taller lines so matras and vowel
+ * signs never clip, and no tracking. Placed after the utilities on purpose: a
+ * text-sm / text-xs class sets its own tighter line height (18px on 13px), and
+ * this rule, of equal specificity, must come later to win (TC-I18N-01).
+ */
+:lang(hi), :lang(bn) {
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+/* Element defaults, focus and reduced motion live in styles/base.css. The
+   legacy class rules (.card, .btn, .chip, .skeleton) went with the hand-made
+   components/ui and the unrouted vault page (review R-28, 2026-11-28). */
+
+/* The translation box (TranslationProgress, 2026-11-18): it slides in, and
+   fades away when it closes (by itself once every language is done, or with
+   ✕); the component removes it when the fade ends. Only opacity and transform
+   move, so no frame re-lays out the page (review R-21). */
+.progress-pop {
+  animation: progress-in 0.22s ease-out both;
+  transition: opacity 0.22s ease-in, transform 0.22s ease-in;
+}
+.progress-pop[data-leaving="true"] {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+@keyframes progress-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-pop { animation: none; transition: none; }
+}

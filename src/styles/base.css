@@ -1,0 +1,140 @@
+/*
+ * Element defaults, script rules, state layers and overlay motion
+ * (docs/DESIGN.md §4, §2.5, §7). Imported before the Tailwind layers.
+ */
+
+@layer base {
+  html, body, #root { height: 100%; }
+
+  body {
+    background-color: oklch(var(--background));
+    color: oklch(var(--foreground));
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 18px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Hindi and Bengali line height: see the end of styles.css (it must win over
+     the Tailwind text-size utilities). */
+
+  code, kbd, samp, pre { font-family: var(--font-mono); }
+
+  /* Native select lists take the theme's popover colours (the root's
+     color-scheme already turns the browser's own popup dark; this covers
+     engines that paint options from the element's colours). */
+  select option {
+    background-color: oklch(var(--popover));
+    color: oklch(var(--popover-foreground));
+  }
+
+  /* Every scroll area is the containing block of what it holds: an absolutely
+     positioned child (an sr-only label far down a long page) then stays inside
+     it, instead of stretching the document so the page scrolls (TC-SCROLL-01). */
+  [data-scroll-region], [data-table-scroll] { position: relative; }
+
+  /* Numbers line up in columns everywhere. */
+  table, .tabular-nums, [data-numeric] { font-variant-numeric: tabular-nums; }
+
+  :focus-visible {
+    outline: 2px solid oklch(var(--ring));
+    outline-offset: 2px;
+  }
+
+  ::selection { background-color: oklch(var(--primary) / 0.2); }
+}
+
+@layer components {
+  /* State layers (DESIGN.md §2.5). Put .state-layer on anything that hovers. */
+  .state-layer { transition: background-color 120ms var(--ease-standard); }
+  .state-layer:hover { background-color: var(--state-hover); }
+  .state-layer:active { background-color: var(--state-pressed); }
+  .state-layer[aria-selected='true'],
+  .state-layer[data-selected='true'],
+  .state-layer[aria-current='page'] {
+    background-color: var(--state-selected);
+    box-shadow: inset 2px 0 0 oklch(var(--primary));
+  }
+
+  /* One shadow, floating layers only. */
+  .shadow-float { box-shadow: var(--shadow-float); }
+}
+
+/*
+ * Overlay motion (DESIGN.md §7). Radix sets data-state="open|closed" on every
+ * overlay; each type picks its animation by data-overlay. Exits are faster.
+ */
+@keyframes overlay-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes overlay-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes menu-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px); } }
+@keyframes popover-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes dialog-in { from { opacity: 0; transform: translate(-50%, -50%) scale(0.97); } to { opacity: 1; transform: translate(-50%, -50%); } }
+@keyframes dialog-out { from { opacity: 1; transform: translate(-50%, -50%); } to { opacity: 0; transform: translate(-50%, -50%) scale(0.97); } }
+@keyframes sheet-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes sheet-out { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes sheet-left-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes sheet-left-out { from { transform: none; } to { transform: translateX(-100%); } }
+
+[data-overlay='menu'][data-state='open'] { animation: menu-in 140ms var(--ease-standard); }
+[data-overlay='menu'][data-state='closed'] { animation: menu-out 100ms var(--ease-standard); }
+[data-overlay='submenu'][data-state='open'] { animation: menu-in 120ms var(--ease-standard); }
+[data-overlay='popover'][data-state='open'] { animation: popover-in 150ms var(--ease-standard); }
+[data-overlay='popover'][data-state='closed'] { animation: overlay-fade-out 100ms var(--ease-standard); }
+[data-overlay='hover-card'][data-state='open'] { animation: overlay-fade-in 120ms var(--ease-standard); }
+[data-overlay='hover-card'][data-state='closed'] { animation: overlay-fade-out 100ms var(--ease-standard); }
+[data-overlay='tooltip'][data-state='delayed-open'],
+[data-overlay='tooltip'][data-state='instant-open'] { animation: overlay-fade-in 100ms var(--ease-standard); }
+[data-overlay='dialog'][data-state='open'] { animation: dialog-in 180ms var(--ease-standard); }
+[data-overlay='dialog'][data-state='closed'] { animation: dialog-out 120ms var(--ease-standard); }
+[data-overlay='sheet'][data-state='open'] { animation: sheet-in 200ms var(--ease-emphasized-decelerate); }
+[data-overlay='sheet'][data-state='closed'] { animation: sheet-out 150ms var(--ease-standard); }
+[data-overlay='sheet-left'][data-state='open'] { animation: sheet-left-in 200ms var(--ease-emphasized-decelerate); }
+[data-overlay='sheet-left'][data-state='closed'] { animation: sheet-left-out 150ms var(--ease-standard); }
+[data-overlay='scrim'][data-state='open'] { animation: overlay-fade-in 180ms var(--ease-standard); }
+[data-overlay='scrim'][data-state='closed'] { animation: overlay-fade-out 120ms var(--ease-standard); }
+[data-overlay='command'][data-state='open'] { animation: overlay-fade-in 120ms var(--ease-standard); }
+
+/* Reduced motion: the OS setting, or the Settings → Appearance override. */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion='full']) *,
+  html:not([data-motion='full']) *::before,
+  html:not([data-motion='full']) *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+html[data-motion='reduce'] *,
+html[data-motion='reduce'] *::before,
+html[data-motion='reduce'] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+}
+
+/*
+ * Under reduced motion overlays still fade (DESIGN.md §7, review R-20): no
+ * slide or scale, only opacity, at most 100ms, so a menu or sheet appearing is
+ * still a visible change of state rather than a jump. These selectors are more
+ * specific than the blanket 1ms rules above, so they win.
+ */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion='full']) [data-overlay][data-state='open'],
+  html:not([data-motion='full']) [data-overlay][data-state='delayed-open'],
+  html:not([data-motion='full']) [data-overlay][data-state='instant-open'] {
+    animation: overlay-fade-in 100ms var(--ease-standard) !important;
+  }
+  html:not([data-motion='full']) [data-overlay][data-state='closed'] {
+    animation: overlay-fade-out 80ms var(--ease-standard) !important;
+  }
+}
+html[data-motion='reduce'] [data-overlay][data-state='open'],
+html[data-motion='reduce'] [data-overlay][data-state='delayed-open'],
+html[data-motion='reduce'] [data-overlay][data-state='instant-open'] {
+  animation: overlay-fade-in 100ms var(--ease-standard) !important;
+}
+html[data-motion='reduce'] [data-overlay][data-state='closed'] {
+  animation: overlay-fade-out 80ms var(--ease-standard) !important;
+}

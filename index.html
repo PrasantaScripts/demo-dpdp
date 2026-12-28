@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Demo build: keep the prototype out of search engines. -->
+    <meta name="robots" content="noindex" />
+    <!-- The browser chrome matches the page background (--background, light and dark). -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfaf9" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#100e0c" />
+    <title>DPDP Service Desk</title>
+    <!-- Before the app: apply the stored theme (no flash) and read this deployment's settings. -->
+    <script src="/theme-init.js"></script>
+    <script src="/deployment-config.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="modal-root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

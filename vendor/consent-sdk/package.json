@@ -1,0 +1,20 @@
+{
+  "name": "@dpdp/consent-sdk",
+  "private": true,
+  "version": "2.1.0",
+  "description": "Consent SDK for host applications — specs/consent_screen_flow.md §4, §6 (two endpoints).",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "build": "npm run build:script && npm run build:esm",
+    "build:script": "esbuild src/browser.js --bundle --minify --format=iife --target=es2019 --outfile=dist/consent-sdk.min.js",
+    "build:esm": "esbuild src/index.js --bundle --format=esm --target=es2019 --outfile=dist/consent-sdk.esm.js",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "jsdom": "^25.0.1",
+    "msw": "^2.4.9",
+    "vitest": "^2.1.9"
+  }
+}
